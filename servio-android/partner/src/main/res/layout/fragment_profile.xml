@@ -51,15 +51,29 @@
                 android:orientation="horizontal"
                 android:paddingVertical="@dimen/space_m">
 
-                <TextView
-                    android:id="@+id/initials"
+                <!-- Initials underneath; the avatar (signup step 1) covers them once it has loaded. -->
+                <FrameLayout
                     android:layout_width="64dp"
-                    android:layout_height="64dp"
-                    android:background="@drawable/bg_icon_circle"
-                    android:gravity="center"
-                    android:importantForAccessibility="no"
-                    android:textAppearance="@style/TextAppearance.Servio.SectionTitle"
-                    tools:text="TP" />
+                    android:layout_height="64dp">
+
+                    <TextView
+                        android:id="@+id/initials"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/bg_icon_circle"
+                        android:gravity="center"
+                        android:importantForAccessibility="no"
+                        android:textAppearance="@style/TextAppearance.Servio.SectionTitle"
+                        tools:text="TP" />
+
+                    <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/avatarImage"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:importantForAccessibility="no"
+                        android:scaleType="centerCrop"
+                        app:shapeAppearance="@style/ShapeAppearance.Servio.Circle" />
+                </FrameLayout>
 
                 <LinearLayout
                     android:layout_width="0dp"

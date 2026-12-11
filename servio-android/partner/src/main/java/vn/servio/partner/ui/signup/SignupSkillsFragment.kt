@@ -59,7 +59,7 @@ class SignupSkillsFragment : Fragment(R.layout.fragment_signup_skills) {
             if (state is UiState.Content) {
                 adapter.submitList(state.data.rows)
                 binding.selectedCount.text =
-                    getString(R.string.skills_selected_count, state.data.selectedIds.size, SkillPickerViewModel.MAX_SKILLS)
+                    getString(R.string.skills_selected_count, state.data.selectedIds.size)
             }
         }
         collectWhenStarted(viewModel.certificate) { certificate ->
@@ -78,7 +78,6 @@ class SignupSkillsFragment : Fragment(R.layout.fragment_signup_skills) {
             when (event) {
                 Event.Saved -> if (manage) findNavController().navigateUp() else openSignupStep(R.id.ps04)
                 Event.NoSkill -> snack(view, getString(R.string.skills_none))
-                is Event.LimitReached -> snack(view, getString(R.string.skills_limit, event.max))
                 is Event.CertificateMissing -> snack(view, getString(R.string.skills_certificate_missing, event.serviceName))
                 is Event.Message -> snack(view, event.text)
             }

@@ -409,6 +409,7 @@
     <string name="create_request_require_experience">Có từ %1$d&#160;năm kinh nghiệm</string>
     <string name="create_request_require_certificate">Có chứng chỉ nghề</string>
     <string name="create_request_certificate_required">Dịch vụ này yêu cầu người làm có chứng chỉ.</string>
+    <string name="create_request_certificate_narrows">Chỉ đối tác đã nộp chứng chỉ cho dịch vụ này mới thấy yêu cầu, nên có thể ít người báo giá hơn.</string>
     <!-- %1$s is already in Vietnamese format: "4,5". -->
     <string name="create_request_require_rating">Đánh giá từ %1$s&#160;sao</string>
     <string name="create_request_radius_section">Bán kính tìm người làm</string>

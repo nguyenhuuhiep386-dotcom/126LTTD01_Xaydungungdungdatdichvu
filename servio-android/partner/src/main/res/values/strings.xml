@@ -11,7 +11,7 @@
     <!-- PS-07 Bảng tin, PS-08 Bộ lọc -->
     <string name="feed_title">Việc gần bạn</string>
     <string name="feed_filter">Bộ lọc</string>
-    <string name="feed_empty">Chưa có yêu cầu phù hợp quanh bạn. Yêu cầu mới sẽ hiện ngay tại đây.</string>
+    <string name="feed_empty">Chưa có yêu cầu phù hợp quanh bạn. Bảng tin chỉ hiện yêu cầu thuộc kỹ năng đã được duyệt, trong bán kính nhận việc và đáp ứng yêu cầu của khách (ví dụ có chứng chỉ nghề). Yêu cầu mới sẽ hiện ngay tại đây.</string>
     <string name="feed_empty_offline">Chưa có yêu cầu phù hợp. Bật Online để nhận yêu cầu mới theo thời gian thực.</string>
     <string name="feed_area">%1$s · %2$s</string>
     <string name="feed_budget_open">Khách để đối tác báo giá</string>
@@ -139,8 +139,8 @@
     <string name="signup_years_minus">Giảm số năm kinh nghiệm</string>
     <string name="signup_years_plus">Tăng số năm kinh nghiệm</string>
 
-    <string name="skills_intro">Chọn tối đa 5 kỹ năng bạn nhận làm. Quản trị viên duyệt từng kỹ năng.</string>
-    <string name="skills_selected_count">Đã chọn %1$d/%2$d</string>
+    <string name="skills_intro">Chọn các kỹ năng bạn nhận làm, không giới hạn số lượng. Quản trị viên duyệt từng kỹ năng.</string>
+    <string name="skills_selected_count">Đã chọn %1$d</string>
     <string name="skills_group_count">%1$d đã chọn</string>
     <string name="skills_needs_certificate">Cần chứng chỉ</string>
     <string name="skills_certificate_title">Chứng chỉ nghề (không bắt buộc)</string>
@@ -149,7 +149,6 @@
     <string name="skills_certificate_uploading">Đang tải lên…</string>
     <string name="skills_certificate_uploaded">Đã tải chứng chỉ · Chạm để đổi ảnh</string>
     <string name="skills_none">Chọn ít nhất 1 kỹ năng để tiếp tục.</string>
-    <string name="skills_limit">Bạn chỉ được chọn tối đa %1$d kỹ năng.</string>
     <string name="skills_certificate_missing">“%1$s” cần ảnh chứng chỉ nghề. Hãy tải ảnh chứng chỉ ở cuối trang.</string>
     <string name="skills_manage_title">Quản lý kỹ năng</string>
 

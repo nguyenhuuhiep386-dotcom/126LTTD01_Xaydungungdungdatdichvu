@@ -27,7 +27,6 @@ public static class ErrorCodes
     public const string ProfileIncomplete = "PROFILE_INCOMPLETE";
     public const string VerificationLocked = "VERIFICATION_LOCKED";
     public const string SkillAlreadyExists = "SKILL_ALREADY_EXISTS";
-    public const string SkillLimitReached = "SKILL_LIMIT_REACHED";
     public const string CertificateRequired = "CERTIFICATE_REQUIRED";
     public const string AddressLimitReached = "ADDRESS_LIMIT_REACHED";
 

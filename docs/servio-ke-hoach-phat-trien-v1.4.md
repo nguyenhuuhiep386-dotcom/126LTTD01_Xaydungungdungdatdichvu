@@ -2630,7 +2630,7 @@ Mỗi bước ghi rõ P1/P2 khi vượt MVP. Số tiền/thời gian minh họa 
 | 1 | Mở ServioPartner, nhập SĐT | otp/request với appFlavor PARTNER; OTP sống 5 phút, gửi lại sau 60s, rate limit theo 2.1 |
 | 2 | Nhập OTP | Tạo/lấy User, thêm PartnerProfile NOT_SUBMITTED nếu thiếu; không tạo User thứ hai cho SĐT đã dùng app khách |
 | 3 | Nhập tên/avatar/bio/kinh nghiệm | PATCH users/me và partners/me; tên 2–100 ký tự, không ép ≥ 2 từ; server kiểm hồ sơ đủ |
-| 4 | Chọn 1–5 kỹ năng cấp 2, chứng chỉ nếu yêu cầu | POST skills, file upload → complete → READY; chưa duyệt không dùng matching |
+| 4 | Chọn ít nhất 1 kỹ năng cấp 2 (không giới hạn), chứng chỉ nếu yêu cầu | POST skills, file upload → complete → READY; chưa duyệt không dùng matching |
 | 5 | Chọn vùng tỉnh/phường, bán kính 3/5/10/20km, điểm neo tùy chọn | Lưu service-areas; không bịa số yêu cầu/tháng nếu thiếu thống kê |
 | 6 | Upload CCCD trước/sau và selfie | Lưu private; chỉ uploader và Operator/SuperAdmin có quyền phù hợp, không public/CDN |
 | 7 | Gửi xét duyệt | Kiểm đủ trường/tài liệu READY → PENDING; báo đã tiếp nhận, 24h là mục tiêu vận hành, không cam kết không có căn cứ |

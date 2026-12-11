@@ -93,29 +93,29 @@ public sealed class PartnerServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task AddSkill_RejectsGroupCategory_Duplicates_AndMoreThanFive()
+    public async Task AddSkill_RejectsGroupCategory_AndDuplicates_ButHasNoUpperLimit()
     {
         var user = await _ctx.AddUserAsync(UserRoleType.Partner);
         var skills = Skills();
         var group = await AddCategoryAsync(null, "dien-nuoc");
         var leaves = new List<Guid>();
-        for (var i = 0; i < 6; i++)
+        for (var i = 0; i < 12; i++)
         {
             leaves.Add(await AddCategoryAsync(group, $"dich-vu-{i}"));
         }
 
         var groupError = await Assert.ThrowsAsync<ApiException>(() => skills.AddAsync(user.Id, new AddSkillRequest(group, 1, null), default));
-        for (var i = 0; i < PartnerSkillService.MaxSkills; i++)
+        foreach (var leaf in leaves) // more than the old limit of 5
         {
-            await skills.AddAsync(user.Id, new AddSkillRequest(leaves[i], 1, null), default);
+            await skills.AddAsync(user.Id, new AddSkillRequest(leaf, 1, null), default);
         }
         var duplicate = await Assert.ThrowsAsync<ApiException>(() => skills.AddAsync(user.Id, new AddSkillRequest(leaves[0], 1, null), default));
-        var limit = await Assert.ThrowsAsync<ApiException>(() => skills.AddAsync(user.Id, new AddSkillRequest(leaves[5], 1, null), default));
 
         Assert.Equal(ErrorCodes.ValidationError, groupError.Code);
         Assert.Equal(ErrorCodes.SkillAlreadyExists, duplicate.Code);
-        Assert.Equal(ErrorCodes.SkillLimitReached, limit.Code);
-        Assert.All(await skills.ListAsync(user.Id, default), s => Assert.Equal(ApprovalStatus.Pending, s.Status));
+        var saved = await skills.ListAsync(user.Id, default);
+        Assert.Equal(12, saved.Count);
+        Assert.All(saved, s => Assert.Equal(ApprovalStatus.Pending, s.Status));
     }
 
     [Fact]

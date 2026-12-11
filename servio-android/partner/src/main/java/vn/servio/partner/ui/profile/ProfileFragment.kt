@@ -11,6 +11,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
@@ -38,8 +39,10 @@ import vn.servio.partner.data.model.PartnerMe
 import vn.servio.partner.data.repository.PartnerProfileRepository
 import vn.servio.partner.data.repository.PresenceRepository
 import vn.servio.partner.databinding.FragmentProfileBinding
+import vn.servio.partner.ui.common.RemoteImages
 import vn.servio.partner.ui.signup.SignupSkillsFragment
 import vn.servio.partner.tracking.LocationTrackingService
+import okhttp3.OkHttpClient
 import javax.inject.Inject
 
 @HiltViewModel
@@ -169,10 +172,14 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
 
     private val viewModel: ProfileViewModel by viewModels()
 
+    @Inject lateinit var okHttpClient: OkHttpClient
+
     private var binding: FragmentProfileBinding? = null
+    private var avatars: RemoteImages? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentProfileBinding.bind(view).also { binding = it }
+        avatars = RemoteImages(okHttpClient, viewLifecycleOwner.lifecycleScope, AVATAR_EDGE_PX)
         binding.toolbar.setNavigationOnClickListener { findNavController().navigateUp() }
         binding.skillsRow.setOnClickListener { findNavController().navigate(R.id.ps24) }
         binding.areaRow.setOnClickListener {
@@ -220,6 +227,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             val me = state.data
             binding.initials.text = me.fullName.split(' ').filter { it.isNotBlank() }.takeLast(2)
                 .joinToString("") { it.take(1).uppercase() }
+            avatars?.load(me.avatarUrl, binding.avatarImage)
             binding.name.text = me.fullName
             binding.phone.text = me.phoneNumber
             binding.rating.text = me.averageRating
@@ -236,6 +244,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
 
     override fun onDestroyView() {
         binding = null
+        avatars = null
         super.onDestroyView()
     }
 
@@ -279,5 +288,10 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     private fun showMessage(text: String) {
         val root = binding?.root ?: return
         Snackbar.make(root, text, Snackbar.LENGTH_LONG).show()
+    }
+
+    private companion object {
+        /** 64 dp avatar on a 3x screen. */
+        const val AVATAR_EDGE_PX = 192
     }
 }

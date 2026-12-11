@@ -60,7 +60,6 @@ class SkillPickerViewModel @Inject constructor(
     sealed interface Event {
         data object Saved : Event
         data class Message(val text: String) : Event
-        data class LimitReached(val max: Int) : Event
         data class CertificateMissing(val serviceName: String) : Event
         data object NoSkill : Event
     }
@@ -111,11 +110,6 @@ class SkillPickerViewModel @Inject constructor(
     }
 
     fun toggleService(serviceId: String) {
-        val content = (_state.value as? UiState.Content)?.data ?: return
-        if (serviceId !in content.selectedIds && content.selectedIds.size >= MAX_SKILLS) {
-            _events.trySend(Event.LimitReached(MAX_SKILLS))
-            return
-        }
         updateContent { current ->
             val selected = current.selectedIds.toMutableSet()
             if (!selected.add(serviceId)) selected.remove(serviceId)
@@ -179,10 +173,6 @@ class SkillPickerViewModel @Inject constructor(
 
     private fun updateContent(transform: (Content) -> Content) {
         _state.update { state -> if (state is UiState.Content) UiState.Content(transform(state.data)) else state }
-    }
-
-    companion object {
-        const val MAX_SKILLS = 5
     }
 }
 
