@@ -11,9 +11,10 @@ import java.time.ZoneId
 /** Pure rules of CS-33 and of the dispute lines of CS-20 / CS-23 (#146, #147). */
 object DisputeRules {
 
-    /** The 4 chips of Figma 18:3333, in their order, and the #146 reason each one sends. */
+    /** The chips of Figma 18:3333 plus "đối tác không đến", in their order, and the #146 reason each one sends. */
     enum class Reason(val apiValue: String) {
         WORK_QUALITY("WORK_QUALITY"),
+        NO_SHOW("NO_SHOW"),
         OVERCHARGE("OVERCHARGE"),
         BEHAVIOR("BEHAVIOR"),
         OTHER("OTHER"),

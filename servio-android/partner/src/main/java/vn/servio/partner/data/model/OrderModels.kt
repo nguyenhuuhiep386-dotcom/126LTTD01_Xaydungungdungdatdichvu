@@ -215,6 +215,25 @@ data class CustomerNoShowRequest(val note: String? = null)
 @Serializable
 data class ReportUnpaidRequest(val note: String, val evidenceUrls: List<String>? = null)
 
+/** #146/#147 DisputeDto, the fields this app shows. [status]: OPEN, IN_REVIEW, RESOLVED, REJECTED. */
+@Serializable
+data class OrderDispute(
+    val id: String,
+    val code: String = "",
+    val reason: String = "",
+    val status: String = "",
+    val raisedByType: String? = null,
+    val resolutionNote: String? = null,
+    val slaDueAt: String? = null,
+    val createdAt: String = "",
+) {
+    val isOpen: Boolean get() = status == "OPEN" || status == "IN_REVIEW"
+}
+
+/** #146 body. [reason]: NO_SHOW, BEHAVIOR, PAYMENT, OTHER from this app (UNPAID_CASH goes through #177). */
+@Serializable
+data class CreateDisputeRequest(val reason: String, val description: String, val evidenceUrls: List<String> = emptyList())
+
 /** Result of #180 (only the new status is used). */
 @Serializable
 data class CancelResult(val orderId: String, val status: OrderStatus, val cancellationFee: Long = 0)

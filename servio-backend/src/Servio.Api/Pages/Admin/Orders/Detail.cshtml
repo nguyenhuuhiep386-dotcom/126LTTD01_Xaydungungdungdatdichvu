@@ -5,6 +5,8 @@
     var o = Model.Order;
     ViewData["Title"] = $"Đơn {o.Code}";
     static string ImageLabel(byte type) => type switch { 1 => "Trước khi làm", 2 => "Sau khi làm", _ => "Phát sinh" };
+    // PaymentReversal = the cash undone after an upheld "khách chưa trả" dispute; a later Payment is the customer paying.
+    static string TxLabel(byte type) => type switch { 6 => "Đảo giao dịch", 5 => "Trả nợ", _ => "Thanh toán tiền mặt" };
     static string ExtraLabel(byte s) => s switch { 1 => "Chờ khách duyệt", 2 => "Đã duyệt", _ => "Từ chối" };
 }
 <p><a href="/admin/orders">← Danh sách đơn</a></p>
@@ -49,6 +51,8 @@
     </div>
 </section>
 
+<div class="split split-top">
+<section>
 <h2 class="section-title">Tiền (tiền mặt)</h2>
 <table class="table money">
     <tbody>
@@ -60,11 +64,17 @@
     @if (o.CancellationFee > 0) { <tr><td>Phí huỷ</td><td>@AdminText.Vnd(o.CancellationFee)</td></tr> }
     @foreach (var t in Model.Payments)
     {
-        <tr><td class="muted">Giao dịch @t.Code @(t.IsPresumed ? "(tiền mặt, ghi nhận tự động)" : "")</td><td class="muted">@AdminText.Vnd(t.Amount) · @AdminText.Time(t.PaidAt)</td></tr>
+        var reversal = t.Type == (byte)TransactionType.PaymentReversal;
+        <tr>
+            <td class="muted">@TxLabel(t.Type) @t.Code @(t.IsPresumed ? "(ghi nhận tự động)" : "")</td>
+            <td class="@(reversal ? "money-out" : "muted")">@(reversal ? "−" : "")@AdminText.Vnd(t.Amount) · @AdminText.Time(t.PaidAt)</td>
+        </tr>
     }
     </tbody>
 </table>
+</section>
 
+<section>
 <h2 class="section-title">Đối tác</h2>
 @foreach (var a in o.OrderAssignments)
 {
@@ -100,6 +110,8 @@
         }
     </section>
 }
+</section>
+</div>
 
 @if (o.OrderExtraCharges.Count > 0)
 {

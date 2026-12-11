@@ -31,7 +31,7 @@ class DisputeRulesTest {
     @Test
     fun `the four chips send the reasons of 146, in the order of Figma`() {
         assertEquals(
-            listOf("WORK_QUALITY", "OVERCHARGE", "BEHAVIOR", "OTHER"),
+            listOf("WORK_QUALITY", "NO_SHOW", "OVERCHARGE", "BEHAVIOR", "OTHER"),
             Reason.entries.map { it.apiValue },
         )
     }

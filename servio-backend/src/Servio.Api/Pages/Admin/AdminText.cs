@@ -62,7 +62,7 @@ public static class AdminText
     public static string Label(DisputeReason r) => r switch
     {
         DisputeReason.WorkQuality => "Chất lượng công việc",
-        DisputeReason.NoShow => "Không đến",
+        DisputeReason.NoShow => "Không có mặt như đã hẹn",
         DisputeReason.Overcharge => "Tính tiền sai",
         DisputeReason.Damage => "Hư hỏng tài sản",
         DisputeReason.Behavior => "Thái độ",

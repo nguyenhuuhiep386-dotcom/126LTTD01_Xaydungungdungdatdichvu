@@ -401,4 +401,20 @@
     <string name="cash_unpaid_hint">Mô tả tình huống (ít nhất 10 ký tự)</string>
     <string name="cash_unpaid_invalid">Hãy mô tả ít nhất 10 ký tự.</string>
     <string name="cash_unpaid_sent">Đã gửi báo cáo. Quản trị viên sẽ liên hệ.</string>
+    <!-- Khiếu nại từ app đối tác (#146, #177) -->
+    <string name="dispute_action">Khiếu nại</string>
+    <string name="dispute_title">Khiếu nại đơn này</string>
+    <string name="dispute_hint">Mô tả chuyện đã xảy ra (ít nhất 10 ký tự)</string>
+    <string name="dispute_reason_unpaid">Khách không thanh toán</string>
+    <string name="dispute_reason_no_show">Khách không có mặt như đã hẹn</string>
+    <string name="dispute_reason_behavior">Khách có thái độ không phù hợp</string>
+    <string name="dispute_reason_other">Lý do khác</string>
+    <string name="dispute_send">Gửi khiếu nại</string>
+    <string name="dispute_too_short">Hãy mô tả ít nhất 10 ký tự.</string>
+    <string name="dispute_sent">Đã gửi khiếu nại. Bộ phận hỗ trợ sẽ phản hồi cho cả hai bên.</string>
+    <string name="dispute_open_note">Khiếu nại %1$s đang chờ hỗ trợ xử lý, phản hồi trước %2$s.</string>
+    <string name="dispute_result_note">Kết quả khiếu nại %1$s: %2$s</string>
+    <string name="dispute_result_done">đã xử lý</string>
+    <string name="alerts_chat_title">Tin nhắn mới từ khách</string>
+    <string name="alerts_chat_image">[Hình ảnh]</string>
 </resources>

@@ -17,9 +17,13 @@ android {
         applicationId = "vn.servio.partner"
         minSdk = 26
         targetSdk = 36
-        // Minutes since 2026-01-01 UTC: each build is newer than the last, which the in-app update check compares
-        // (core AppUpdater, publish-update.ps1). ponytail: changes every build, so BuildConfig/manifest always rebuild.
-        val buildMinute = (System.currentTimeMillis() / 60_000L - 29_453_760L).toInt()
+        // Minutes since 2026-01-01 UTC of the last git commit: every merged change is newer than the one before, which
+        // the in-app update check compares (core AppUpdater, publish-update.ps1). Read with providers.exec so the
+        // configuration cache sees a new commit (System.currentTimeMillis() stayed frozen in the cache). Without git:
+        // the build time. ponytail: uncommitted changes keep the version of the last commit.
+        val buildMinute = runCatching {
+            providers.exec { commandLine("git", "log", "-1", "--format=%ct") }.standardOutput.asText.get().trim().toLong() / 60L
+        }.getOrElse { System.currentTimeMillis() / 60_000L }.minus(29_453_760L).toInt()
         versionCode = buildMinute
         versionName = "1.0." + buildMinute
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

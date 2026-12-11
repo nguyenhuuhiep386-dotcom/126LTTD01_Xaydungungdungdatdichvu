@@ -46,6 +46,7 @@ class CreateDisputeFragment : Fragment(R.layout.fragment_create_dispute) {
 
     private val chips: Map<Reason, Int> = mapOf(
         Reason.WORK_QUALITY to R.id.chipWorkQuality,
+        Reason.NO_SHOW to R.id.chipNoShow,
         Reason.OVERCHARGE to R.id.chipOvercharge,
         Reason.BEHAVIOR to R.id.chipBehavior,
         Reason.OTHER to R.id.chipOther,

@@ -17,6 +17,7 @@ import vn.servio.core.network.ApiResult
 import vn.servio.core.utils.UiState
 import vn.servio.partner.data.location.DeviceLocation
 import vn.servio.partner.data.model.OrderDetail
+import vn.servio.partner.data.model.OrderDispute
 import vn.servio.partner.data.model.TimelineEntry
 import vn.servio.partner.data.repository.OrderRepository
 import javax.inject.Inject
@@ -34,13 +35,17 @@ class OrderDetailViewModel @Inject constructor(
 
     val orderId: String = checkNotNull(savedStateHandle[OrderDetailFragment.ARG_ORDER_ID])
 
-    data class Content(val order: OrderDetail, val timeline: List<TimelineEntry>)
+    data class Content(val order: OrderDetail, val timeline: List<TimelineEntry>, val disputes: List<OrderDispute> = emptyList())
+
+    /** "Khiếu nại" choices of this app; [apiValue] null = #177 "khách chưa trả" (only after the work is reported done). */
+    enum class DisputeChoice(val apiValue: String?) { UNPAID(null), NO_SHOW("NO_SHOW"), BEHAVIOR("BEHAVIOR"), OTHER("OTHER") }
 
     sealed interface Event {
         data class Message(val text: String) : Event
 
         /** #67 succeeded: start the tracking service and open PS-15. */
         data class StartedMoving(val assignmentId: String) : Event
+        data object DisputeSent : Event
         data object Rejected : Event
         data object Cancelled : Event
     }
@@ -66,10 +71,15 @@ class OrderDetailViewModel @Inject constructor(
         viewModelScope.launch {
             val order = async { repository.get(orderId) }
             val timeline = async { repository.timeline(orderId) }
+            val disputes = async { repository.disputes(orderId) }
             _state.value = when (val result = order.await()) {
                 is ApiResult.Failure -> if (showSpinner || _state.value !is UiState.Content) UiState.Error(result.message) else _state.value
                 is ApiResult.Success -> UiState.Content(
-                    Content(result.data, (timeline.await() as? ApiResult.Success)?.data.orEmpty()),
+                    Content(
+                        result.data,
+                        (timeline.await() as? ApiResult.Success)?.data.orEmpty(),
+                        (disputes.await() as? ApiResult.Success)?.data.orEmpty(),
+                    ),
                 )
             }
         }
@@ -96,6 +106,20 @@ class OrderDetailViewModel @Inject constructor(
 
     fun cancel(reason: String) = runAction { order, assignmentId ->
         repository.cancel(order.id, assignmentId, reason).also { if (it is ApiResult.Success) _events.send(Event.Cancelled) }
+    }
+
+    /** #146 or, for [DisputeChoice.UNPAID], #177. The order turns DISPUTED; support answers both sides. */
+    fun openDispute(choice: DisputeChoice, description: String) = runAction { order, assignmentId ->
+        val result = when (val reason = choice.apiValue) {
+            null -> repository.reportUnpaid(order.id, assignmentId, description)
+            else -> repository.createDispute(order.id, reason, description)
+        }
+        result.also {
+            if (it is ApiResult.Success) {
+                _events.send(Event.DisputeSent)
+                load(showSpinner = false)
+            }
+        }
     }
 
     /** Runs one order action with the busy flag; failures become a snackbar message. */

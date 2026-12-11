@@ -79,7 +79,29 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 .account form { margin: 0; }
 .avatar-initial { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--primary-container); color: var(--text-accent); font-weight: 700; }
 .account-name { font-weight: 500; color: var(--text); }
-.content { padding: 28px 36px 56px; max-width: 1400px; }
+.page { display: grid; grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
+.content { padding: 28px 36px 56px; min-width: 0; }
+
+/* Right rail "Cần xử lý gấp" (Urgent.cshtml) and its toasts */
+.rail { position: sticky; top: 81px; max-height: calc(100vh - 81px); overflow-y: auto; padding: 28px 24px 28px 0; }
+.rail-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.rail-head h2 { margin: 0; font-size: 16px; font-weight: 600; }
+.rail-count { min-width: 26px; padding: 2px 8px; border-radius: 999px; text-align: center; font-size: 12px; font-weight: 700; background: var(--surface-variant); color: var(--text-secondary); }
+.rail-count.has { background: var(--error); color: #fff; }
+.rail-empty, .rail-more { font-size: 13px; color: var(--text-secondary); margin: 0; }
+.rail-more { margin-top: 10px; }
+.rail-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.rail-item, .toast { display: grid; gap: 2px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--divider); border-left: 4px solid var(--primary-strong); border-radius: 12px; color: var(--text); box-shadow: var(--shadow-sm); }
+.rail-item:hover { text-decoration: none; box-shadow: var(--shadow); }
+.rail-item strong, .toast strong { font-size: 14px; font-weight: 600; }
+.rail-kind { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-accent); }
+.rail-detail { font-size: 12px; color: var(--text-secondary); }
+.overdue-item { border-left-color: var(--error); }
+.overdue-item .rail-kind, .overdue-item .rail-detail { color: var(--error); }
+.toasts { position: fixed; right: 24px; bottom: 24px; z-index: 20; display: grid; gap: 10px; width: 300px; }
+.toast { box-shadow: var(--shadow); animation: toast-in .25s ease-out; }
+.toast:hover { text-decoration: none; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
 
 /* ---------- Components ---------- */
 .btn { font: inherit; font-weight: 600; font-size: 14px; border-radius: 10px; padding: 10px 18px; border: 1px solid transparent; cursor: pointer; transition: background .15s, box-shadow .15s, transform .05s; }
@@ -198,7 +220,12 @@ a.card:hover { text-decoration: none; box-shadow: var(--shadow); transform: tran
 
 .decision { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
 .decision h3 { margin: 0 0 6px; font-size: 16px; }
-.decision .btn { margin-top: 14px; }
+.decision > .card { display: flex; flex-direction: column; }
+.decision > .card > .btn { margin-top: auto; align-self: flex-start; }
+.decision > .card > :nth-last-child(2) { margin-bottom: 14px; }
+/* Two answers to one question (dispute decision): same width and height side by side. */
+.button-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+.form-card .button-pair .btn { justify-self: stretch; margin-top: 0; }
 .actions form { display: flex; gap: 6px; margin: 0; }
 .btn-danger { color: var(--error); }
 .btn-danger-solid { background: var(--error); color: #fff; }
@@ -233,7 +260,8 @@ a.card:hover { text-decoration: none; box-shadow: var(--shadow); transform: tran
 .thumb { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; border: 1px solid var(--divider); }
 .plain-list { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
 .order-title { margin: 0 0 8px; font-size: 20px; }
-.money { max-width: 520px; }
+.money-out { color: var(--error); }
+.split-top { margin-top: 0; align-items: start; }
 .money td:last-child { text-align: right; }
 .assignment { margin-bottom: 12px; }
 
@@ -242,6 +270,10 @@ a.card:hover { text-decoration: none; box-shadow: var(--shadow); transform: tran
 .config-form input[inputmode=text] { width: 260px; } /* text values such as support hours or bank name */
 
 /* ---------- Responsive ---------- */
+@media (max-width: 1280px) {
+    .page { grid-template-columns: 1fr; }
+    .rail { display: none; }
+}
 @media (max-width: 1000px) {
     .login-page { grid-template-columns: 1fr; }
     .login-hero { padding: 40px 24px; }

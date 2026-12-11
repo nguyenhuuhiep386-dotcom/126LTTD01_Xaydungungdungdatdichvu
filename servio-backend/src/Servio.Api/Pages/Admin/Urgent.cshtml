@@ -1,0 +1,27 @@
+@page
+@model Servio.Api.Pages.Admin.UrgentModel
+@{ Layout = null; }
+<div class="rail-head">
+    <h2>Cần xử lý gấp</h2>
+    <span class="rail-count @(Model.Total > 0 ? "has" : "")">@Model.Total</span>
+</div>
+@if (Model.Items.Count == 0)
+{
+    <p class="rail-empty">Không có việc nào đang chờ.</p>
+}
+<ul class="rail-list">
+    @foreach (var i in Model.Items)
+    {
+        <li data-key="@i.Key">
+            <a class="rail-item @(i.Overdue ? "overdue-item" : "")" href="@i.Href">
+                <span class="rail-kind">@i.Kind</span>
+                <strong>@i.Title</strong>
+                <span class="rail-detail">@i.Detail</span>
+            </a>
+        </li>
+    }
+</ul>
+@if (Model.Total > Model.Items.Count)
+{
+    <p class="rail-more">Còn @(Model.Total - Model.Items.Count) việc khác, xem ở Dashboard.</p>
+}

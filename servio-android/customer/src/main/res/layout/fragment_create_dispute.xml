@@ -101,6 +101,13 @@
                     android:text="@string/dispute_reason_work_quality" />
 
                 <com.google.android.material.chip.Chip
+                    android:id="@+id/chipNoShow"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/dispute_reason_no_show" />
+
+                <com.google.android.material.chip.Chip
                     android:id="@+id/chipOvercharge"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"

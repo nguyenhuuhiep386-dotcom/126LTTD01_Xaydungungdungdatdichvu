@@ -15,10 +15,12 @@ import vn.servio.partner.data.model.ArriveRequest
 import vn.servio.partner.data.model.ArriveResult
 import vn.servio.partner.data.model.CancelResult
 import vn.servio.partner.data.model.CompleteWorkRequest
+import vn.servio.partner.data.model.CreateDisputeRequest
 import vn.servio.partner.data.model.CreateExtraChargeRequest
 import vn.servio.partner.data.model.CustomerNoShowRequest
 import vn.servio.partner.data.model.ExtraCharge
 import vn.servio.partner.data.model.OrderDetail
+import vn.servio.partner.data.model.OrderDispute
 import vn.servio.partner.data.model.OrderStatusChanged
 import vn.servio.partner.data.model.OrderSummary
 import vn.servio.partner.data.model.PartnerCancelRequest
@@ -51,6 +53,8 @@ interface OrderRepository {
     suspend fun addExtraCharge(orderId: String, request: CreateExtraChargeRequest): ApiResult<ExtraCharge>
     suspend fun customerNoShow(orderId: String, assignmentId: String, note: String?): ApiResult<CancelResult>
     suspend fun reportUnpaid(orderId: String, assignmentId: String, note: String): ApiResult<Unit>
+    suspend fun disputes(orderId: String): ApiResult<List<OrderDispute>>
+    suspend fun createDispute(orderId: String, reason: String, description: String): ApiResult<OrderDispute>
 
     /** Ids of orders that changed (status, new order to confirm, extra charge answered, arrival answered). */
     fun changes(): Flow<String?>
@@ -112,6 +116,11 @@ class RemoteOrderRepository @Inject constructor(
 
     override suspend fun reportUnpaid(orderId: String, assignmentId: String, note: String) =
         apiCall { api.reportUnpaid(orderId, assignmentId, ReportUnpaidRequest(note)) }.map { }
+
+    override suspend fun disputes(orderId: String) = apiCall { api.disputes(orderId) }
+
+    override suspend fun createDispute(orderId: String, reason: String, description: String) =
+        apiCall { api.createDispute(orderId, CreateDisputeRequest(reason, description)) }
 
     override fun changes(): Flow<String?> {
         val hub = realtime.orders
