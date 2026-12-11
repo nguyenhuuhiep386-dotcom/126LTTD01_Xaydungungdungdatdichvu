@@ -6,11 +6,9 @@ using Servio.Api.Services.Files;
 
 namespace Servio.Api.Services.Partners;
 
-/// <summary>M1 partner skills (#21–#23, F-PROF-05): up to 5 level-2 categories, each approved separately on AW-04.</summary>
+/// <summary>M1 partner skills (#21–#23, F-PROF-05): any number of level-2 categories (one each), each approved separately on AW-04.</summary>
 public sealed class PartnerSkillService(ServioDbContext db, FileService files, TimeProvider clock)
 {
-    public const int MaxSkills = 5;
-
     public async Task<IReadOnlyList<PartnerSkillDto>> ListAsync(Guid userId, CancellationToken ct) =>
         (await db.PartnerSkills.AsNoTracking()
             .Include(s => s.ServiceCategory).ThenInclude(c => c.Parent)
@@ -32,10 +30,6 @@ public sealed class PartnerSkillService(ServioDbContext db, FileService files, T
         if (partner.PartnerSkills.Any(s => s.ServiceCategoryId == category.Id))
         {
             throw new ApiException(StatusCodes.Status409Conflict, ErrorCodes.SkillAlreadyExists, "Bạn đã đăng ký kỹ năng này");
-        }
-        if (partner.PartnerSkills.Count >= MaxSkills)
-        {
-            throw new ApiException(StatusCodes.Status422UnprocessableEntity, ErrorCodes.SkillLimitReached, $"Tối đa {MaxSkills} kỹ năng");
         }
 
         string? certificateUrl = null;

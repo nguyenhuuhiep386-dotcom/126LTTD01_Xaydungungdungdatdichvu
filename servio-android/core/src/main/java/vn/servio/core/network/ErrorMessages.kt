@@ -37,7 +37,6 @@ object ErrorMessages {
         // PROFILE_INCOMPLETE is not mapped: the server message lists exactly what is missing.
         "VERIFICATION_LOCKED" to "Hồ sơ đang chờ duyệt hoặc đã được duyệt, không thể thay đổi giấy tờ.",
         "SKILL_ALREADY_EXISTS" to "Bạn đã đăng ký kỹ năng này.",
-        "SKILL_LIMIT_REACHED" to "Bạn chỉ được đăng ký tối đa 5 kỹ năng.",
         "CERTIFICATE_REQUIRED" to "Dịch vụ này cần ảnh chứng chỉ nghề.",
         "ADDRESS_LIMIT_REACHED" to "Sổ địa chỉ tối đa 10 địa chỉ.",
         "FILE_NOT_READY" to "Ảnh không hợp lệ, vui lòng tải lên lại.",

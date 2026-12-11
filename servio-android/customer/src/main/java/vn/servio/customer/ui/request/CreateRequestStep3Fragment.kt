@@ -121,7 +121,10 @@ class CreateRequestStep3Fragment : Fragment(R.layout.fragment_create_request_ste
         // Enabled first so the listener (which skips a locked box) never records the forced tick as the customer's.
         certificateCheck.isEnabled = !certificate.locked
         certificateCheck.isChecked = certificate.checked
-        certificateNote.isVisible = certificate.locked
+        // Locked: the service requires it. Ticked by choice: say it narrows who sees the post (only partners with a
+        // certificate for this service), which is the usual reason a nearby partner does not see it in their feed.
+        certificateNote.isVisible = certificate.checked
+        certificateNote.setText(if (certificate.locked) R.string.create_request_certificate_required else R.string.create_request_certificate_narrows)
         ratingCheck.isChecked = draft.requireHighRating
 
         radiusAdapter.submitList(
