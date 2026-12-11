@@ -83,3 +83,26 @@ data class AppNotification(
 
 @Serializable
 data class NotificationUnread(val total: Int)
+
+/** Servio's account from #107 (cancellationFeeBank, set in AW-15); also where partners pay commission debt. */
+@Serializable
+data class ServioBank(
+    val bankName: String? = null,
+    val accountNumber: String? = null,
+    val accountHolder: String? = null,
+    val transferNoteTemplate: String? = null,
+) {
+    /** All three filled in: otherwise the app shows no transfer card. */
+    val isComplete: Boolean get() = listOf(bankName, accountNumber, accountHolder).all { !it.isNullOrBlank() }
+
+    /** "SERVIO {phone}" → "SERVIO 0912345678". */
+    fun note(phoneNumber: String?): String? {
+        val template = transferNoteTemplate?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        if ("{phone}" !in template) return template
+        val phone = phoneNumber?.filterNot { it.isWhitespace() }?.takeIf { it.isNotEmpty() } ?: return null
+        return template.replace("{phone}", if (phone.startsWith("+84")) "0" + phone.removePrefix("+84") else phone)
+    }
+}
+
+@Serializable
+data class PartnerAppConfig(val cancellationFeeBank: ServioBank = ServioBank())

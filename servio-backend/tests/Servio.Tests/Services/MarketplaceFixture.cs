@@ -159,7 +159,10 @@ public sealed class MarketplaceFixture : IDisposable
 
     public RecordingPush Push { get; } = new();
 
-    public NotificationService Notifications() => new(Ctx.Db, Push, Ctx.Clock, NullLogger<NotificationService>.Instance);
+    public NotificationService Notifications() => new(Ctx.Db, Push, Ctx.Clock, NullLogger<NotificationService>.Instance, InboxEvents);
+
+    /// <summary>Notification events from <see cref="Notifications"/>, apart from the order events tests count.</summary>
+    public RecordingNotifier InboxEvents { get; } = new();
 
     public OrderService Orders() => new(Ctx.Db, Workflow(), new CodeGenerator(Ctx.Db, Ctx.Clock), Configs(), Notifier, Ctx.Clock);
 

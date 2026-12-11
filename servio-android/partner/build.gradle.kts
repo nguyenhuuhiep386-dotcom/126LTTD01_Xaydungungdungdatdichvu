@@ -17,8 +17,11 @@ android {
         applicationId = "vn.servio.partner"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        // Minutes since 2026-01-01 UTC: each build is newer than the last, which the in-app update check compares
+        // (core AppUpdater, publish-update.ps1). ponytail: changes every build, so BuildConfig/manifest always rebuild.
+        val buildMinute = (System.currentTimeMillis() / 60_000L - 29_453_760L).toInt()
+        versionCode = buildMinute
+        versionName = "1.0." + buildMinute
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

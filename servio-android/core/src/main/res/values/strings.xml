@@ -46,4 +46,11 @@
     <!-- Placeholder screens -->
     <string name="placeholder_note">Màn hình đang phát triển. Thay Fragment giữ chỗ này bằng giao diện thật theo Figma.</string>
     <string name="placeholder_links">Đi tới</string>
+    <string name="dial_unavailable">Máy không mở được ứng dụng gọi điện. Đã chép số %1$s, hãy dán vào ứng dụng gọi.</string>
+    <string name="update_title">Có phiên bản mới</string>
+    <string name="update_message">Bản %1$s đã sẵn sàng. Cập nhật ngay trong app, không cần gỡ bản cũ, dữ liệu đăng nhập được giữ nguyên.</string>
+    <string name="update_now">Cập nhật</string>
+    <string name="update_later">Để sau</string>
+    <string name="update_downloading">Đang tải bản cập nhật…</string>
+    <string name="update_failed">Không tải được bản cập nhật. Kiểm tra kết nối tới máy chủ rồi mở lại app.</string>
 </resources>

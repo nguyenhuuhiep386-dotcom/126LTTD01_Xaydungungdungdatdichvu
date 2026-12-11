@@ -1,10 +1,7 @@
 package vn.servio.customer.ui.orderdetail
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Typeface
-import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -51,6 +48,7 @@ import vn.servio.customer.ui.orderdetail.OrderDetailUi.StepKind
 import vn.servio.customer.ui.orderdetail.OrderDetailUi.StepState
 import vn.servio.customer.ui.requestdetail.QuoteFormat
 import vn.servio.customer.ui.requestdetail.QuoteTexts
+import vn.servio.core.utils.Dialer
 import javax.inject.Inject
 
 /**
@@ -534,13 +532,7 @@ class OrderDetailFragment : Fragment(R.layout.fragment_order_detail) {
         viewModel.onResumed()
     }
 
-    private fun dial(phone: String) {
-        try {
-            startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")))
-        } catch (_: ActivityNotFoundException) {
-            // No phone app (some tablets): the number is not shown elsewhere, nothing else to do.
-        }
-    }
+    private fun dial(phone: String) = Dialer.dial(this, phone)
 
     override fun onDestroyView() {
         stopCountdown()

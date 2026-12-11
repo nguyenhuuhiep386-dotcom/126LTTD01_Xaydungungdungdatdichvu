@@ -13,6 +13,9 @@ namespace Servio.Api.Hubs;
 /// </summary>
 public static class RealtimeEvents
 {
+    /// <summary>/hubs/orders → either app: a row was added to your inbox (#101). Payload: NotificationDto.</summary>
+    public const string Notification = "Notification";
+
     /// <summary>/hubs/feed → partner: a new post matches you. Payload: FeedItemDto.</summary>
     public const string NewPost = "NewPost";
 

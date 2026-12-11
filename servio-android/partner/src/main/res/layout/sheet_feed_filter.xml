@@ -137,14 +137,14 @@
             android:id="@+id/resetButton"
             style="@style/Widget.Servio.Button.Outlined"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:text="@string/filter_reset" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/applyButton"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_marginStart="@dimen/space_m"
             android:layout_weight="1"
             android:text="@string/filter_apply" />

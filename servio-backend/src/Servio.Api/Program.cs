@@ -241,7 +241,10 @@ if (isDemoEnvironment)
     app.UseSwaggerUI(options => options.DocumentTitle = "Servio API");
 }
 
-app.UseStaticFiles();
+// wwwroot/downloads holds the demo APKs and version.json for the in-app update check (servio-android/publish-update.ps1).
+var contentTypes = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
+contentTypes.Mappings[".apk"] = "application/vnd.android.package-archive";
+app.UseStaticFiles(new StaticFileOptions { ContentTypeProvider = contentTypes });
 app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();

@@ -29,6 +29,7 @@ import vn.servio.partner.R
 import vn.servio.partner.data.model.AppNotification
 import vn.servio.partner.data.repository.AccountRepository
 import vn.servio.partner.databinding.FragmentNotificationsBinding
+import vn.servio.partner.notifications.PartnerAlerts
 import vn.servio.partner.databinding.ItemNotificationBinding
 import vn.servio.partner.ui.common.Texts
 import vn.servio.partner.ui.order.OrderDetailFragment
@@ -38,6 +39,7 @@ import javax.inject.Inject
 @HiltViewModel
 class NotificationsViewModel @Inject constructor(
     private val repository: AccountRepository,
+    private val alerts: PartnerAlerts,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<UiState<List<AppNotification>>>(UiState.Loading)
@@ -55,12 +57,18 @@ class NotificationsViewModel @Inject constructor(
     fun markRead(notification: AppNotification) {
         if (notification.isRead) return
         setRead { it.id == notification.id }
-        viewModelScope.launch { repository.markRead(notification.id) }
+        viewModelScope.launch {
+            repository.markRead(notification.id)
+            alerts.refresh()
+        }
     }
 
     fun markAllRead() {
         setRead { true }
-        viewModelScope.launch { repository.markAllRead() }
+        viewModelScope.launch {
+            repository.markAllRead()
+            alerts.refresh()
+        }
     }
 
     private fun setRead(predicate: (AppNotification) -> Boolean) {

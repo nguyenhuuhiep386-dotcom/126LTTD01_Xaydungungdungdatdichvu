@@ -40,6 +40,7 @@ import vn.servio.partner.data.repository.PartnerProfileRepository
 import vn.servio.partner.data.repository.PresenceRepository
 import vn.servio.partner.databinding.FragmentProfileBinding
 import vn.servio.partner.ui.common.RemoteImages
+import vn.servio.partner.notifications.PartnerAlerts
 import vn.servio.partner.ui.signup.SignupSkillsFragment
 import vn.servio.partner.tracking.LocationTrackingService
 import okhttp3.OkHttpClient
@@ -173,6 +174,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     private val viewModel: ProfileViewModel by viewModels()
 
     @Inject lateinit var okHttpClient: OkHttpClient
+    @Inject lateinit var alerts: PartnerAlerts
 
     private var binding: FragmentProfileBinding? = null
     private var avatars: RemoteImages? = null
@@ -186,6 +188,9 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             findNavController().navigate(R.id.ps04, bundleOf(SignupSkillsFragment.ARG_MANAGE to true))
         }
         binding.notificationsRow.setOnClickListener { findNavController().navigate(R.id.ps28) }
+        collectWhenStarted(alerts.unread) { count ->
+            binding.notificationsValue.text = if (count > 0) getString(R.string.notifications_unread_value, count) else ""
+        }
         binding.privacyRow.setOnClickListener { viewModel.openPage(ProfileViewModel.Page.PRIVACY) }
         binding.termsRow.setOnClickListener { viewModel.openPage(ProfileViewModel.Page.TERMS) }
         binding.withdrawRow.setOnClickListener { confirmWithdraw() }
@@ -237,7 +242,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             binding.bio.isVisible = !me.bio.isNullOrBlank()
             binding.bio.text = me.bio
             val approved = me.skills.count { it.status == ApprovalStatus.APPROVED }
-            binding.skillsValue.text = getString(R.string.profile_skills_value, approved, me.skills.size)
+            binding.skillsValue.text = getString(R.string.profile_skills_value, approved)
             binding.areaValue.text = getString(R.string.profile_area_value, me.serviceRadiusKm)
         }
     }

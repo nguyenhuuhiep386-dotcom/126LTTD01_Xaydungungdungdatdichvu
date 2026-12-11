@@ -26,6 +26,9 @@ import vn.servio.partner.ui.common.Texts
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
+import vn.servio.core.data.remote.UserApi
+import vn.servio.core.network.apiCall
+import vn.servio.partner.data.model.ServioBank
 import javax.inject.Inject
 
 /**
@@ -36,6 +39,7 @@ import javax.inject.Inject
 class EarningsViewModel @Inject constructor(
     private val accountRepository: AccountRepository,
     private val orderRepository: OrderRepository,
+    private val userApi: UserApi,
     fileRepository: FileRepository,
 ) : ViewModel() {
 
@@ -46,6 +50,9 @@ class EarningsViewModel @Inject constructor(
         val todayOrders: Int,
         val weekEarning: Long,
         val pendingDeclared: Boolean,
+        /** Where to transfer (PS-21a); null when AW-15 has no complete account. */
+        val bank: ServioBank?,
+        val transferNote: String?,
     )
 
     sealed interface Event {
@@ -75,6 +82,8 @@ class EarningsViewModel @Inject constructor(
             val ledger = async { accountRepository.transactions() }
             val debts = async { accountRepository.debts() }
             val orders = async { orderRepository.list(OrderRepository.ListFilter.COMPLETED) }
+            val bank = async { (accountRepository.servioBank() as? ApiResult.Success)?.data?.takeIf { it.isComplete } }
+            val phone = async { (apiCall { userApi.getMe() } as? ApiResult.Success)?.data?.phoneNumber }
             val walletResult = wallet.await()
             if (walletResult is ApiResult.Failure) {
                 _state.value = UiState.Error(walletResult.message)
@@ -95,6 +104,8 @@ class EarningsViewModel @Inject constructor(
                     todayOrders = todays.size,
                     weekEarning = week.sumOf { it.earning ?: 0 },
                     pendingDeclared = (debts.await() as? ApiResult.Success)?.data.orEmpty().any { it.pendingTransactionCode != null },
+                    bank = bank.await(),
+                    transferNote = bank.await()?.note(phone.await()),
                 ),
             )
         }

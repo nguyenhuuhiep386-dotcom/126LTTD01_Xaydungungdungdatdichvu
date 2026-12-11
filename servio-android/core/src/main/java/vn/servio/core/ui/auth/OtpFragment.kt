@@ -64,6 +64,10 @@ class OtpFragment : Fragment(R.layout.fragment_otp) {
                 getString(R.string.otp_resend)
             }
         }
-        collectWhenStarted(viewModel.loggedIn) { signedIn -> continueAfterLogin(signedIn, authRouter) }
+        collectWhenStarted(viewModel.loggedIn) { signedIn ->
+            // The code field had focus: close the keyboard or it stays over the next screen's bottom tabs.
+            WindowCompat.getInsetsController(requireActivity().window, view).hide(WindowInsetsCompat.Type.ime())
+            continueAfterLogin(signedIn, authRouter)
+        }
     }
 }

@@ -250,7 +250,7 @@
                 android:id="@+id/secondaryButton"
                 style="@style/Widget.Servio.Button.Outlined"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:layout_marginEnd="@dimen/space_m"
                 android:layout_weight="1"
                 tools:text="Từ chối" />
@@ -258,7 +258,7 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/primaryButton"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:layout_weight="1.6"
                 tools:text="Xác nhận nhận đơn" />
         </LinearLayout>
