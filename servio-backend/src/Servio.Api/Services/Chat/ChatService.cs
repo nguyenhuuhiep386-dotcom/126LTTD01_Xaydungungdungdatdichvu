@@ -233,7 +233,7 @@ public sealed class ChatService(
     }
 
     /// <summary>#61: unread messages from other people across my conversations of this app (tab badge).</summary>
-    public async Task<UnreadCountDto> UnreadCountAsync(Guid userId, AppFlavor flavor, CancellationToken ct) =>
+    public async Task<ChatUnreadCountDto> UnreadCountAsync(Guid userId, AppFlavor flavor, CancellationToken ct) =>
         new(await Mine(userId, flavor)
             .SelectMany(c => c.Messages)
             .CountAsync(m => m.SenderUserId != null && m.SenderUserId != userId && m.ReadAt == null, ct));

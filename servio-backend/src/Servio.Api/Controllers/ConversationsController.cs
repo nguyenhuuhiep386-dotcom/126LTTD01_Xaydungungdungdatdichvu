@@ -22,7 +22,7 @@ public sealed class ConversationsController(ChatService chat) : ApiControllerBas
 
     /// <summary>#61 Unread messages across my conversations (badge on the Messages tab).</summary>
     [HttpGet("unread-count")]
-    public async Task<ActionResult<ApiResponse<UnreadCountDto>>> UnreadCount(CancellationToken ct) =>
+    public async Task<ActionResult<ApiResponse<ChatUnreadCountDto>>> UnreadCount(CancellationToken ct) =>
         OkEnvelope(await chat.UnreadCountAsync(CurrentUserId, CurrentAppFlavor, ct));
 
     /// <summary>#55 Conversation header: the other person, the post/order and whether sending is allowed.</summary>

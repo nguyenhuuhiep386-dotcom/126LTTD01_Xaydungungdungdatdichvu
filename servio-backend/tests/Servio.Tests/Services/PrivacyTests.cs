@@ -62,6 +62,19 @@ public sealed class PrivacyTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Profile_RefusesABirthdayInTheFutureOrBefore1900()
+    {
+        // Clock: 01/10/2026 15:00 Vietnam time.
+        async Task<string?> FieldAsync(DateOnly birthday) => (await Assert.ThrowsAsync<ApiException>(() =>
+            _f.Ctx.Users().UpdateMeAsync(_f.Customer.Id, new UpdateMeRequest(null, null, birthday, null, null), default))).Field;
+
+        Assert.Equal("dateOfBirth", await FieldAsync(new DateOnly(2026, 10, 2)));
+        Assert.Equal("dateOfBirth", await FieldAsync(new DateOnly(1899, 12, 31)));
+        var today = await _f.Ctx.Users().UpdateMeAsync(_f.Customer.Id, new UpdateMeRequest(null, null, new DateOnly(2026, 10, 1), null, null), default);
+        Assert.Equal(new DateOnly(2026, 10, 1), today.DateOfBirth);
+    }
+
+    [Fact]
     public async Task Partner_NeedsSeparateConsents_ForKycPhotosAndLocation()
     {
         var partner = await _f.Ctx.AddUserAsync(UserRoleType.Partner, "Thợ Mới", "+84922222222", consented: false);
