@@ -122,7 +122,7 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
         collectWhenStarted(viewModel.events) { event ->
             when (event) {
                 is Event.Message -> showMessage(event.text)
-                Event.LocationUnavailable -> showMessage(getString(R.string.location_unavailable))
+                Event.LocationUnavailable -> showMessage(getString(if (deviceLocation.isEnabled) R.string.location_unavailable else R.string.location_off))
             }
         }
     }

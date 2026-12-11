@@ -53,7 +53,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     /**
-     * "Rút lại đồng ý": TERMS_AND_PRIVACY granted=false, then the same logout. The next login asks again (the consent
+     * "Rút đồng ý xử lý dữ liệu cá nhân": TERMS_AND_PRIVACY granted=false, then the same logout. The next login asks again (the consent
      * screen of :core); orders in progress are not touched. A failed withdrawal keeps the user signed in.
      */
     fun withdrawConsent() = leave {

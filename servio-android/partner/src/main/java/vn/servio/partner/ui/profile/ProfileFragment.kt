@@ -90,7 +90,7 @@ class ProfileViewModel @Inject constructor(
     }
 
     /**
-     * "Rút lại đồng ý": TERMS_AND_PRIVACY granted=false, then the same logout. The next login asks again (the consent
+     * "Rút đồng ý xử lý dữ liệu cá nhân": TERMS_AND_PRIVACY granted=false, then the same logout. The next login asks again (the consent
      * screen of :core); orders in progress are not touched. A failed withdrawal keeps the partner signed in.
      */
     fun withdrawConsent() = leave {
@@ -244,7 +244,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             .setTitle(R.string.privacy_withdraw_title)
             .setMessage(R.string.privacy_withdraw_message)
             .setNegativeButton(R.string.action_cancel, null)
-            .setPositiveButton(R.string.privacy_withdraw) { _, _ -> viewModel.withdrawConsent() }
+            .setPositiveButton(R.string.privacy_withdraw_confirm) { _, _ -> viewModel.withdrawConsent() }
             .show()
     }
 

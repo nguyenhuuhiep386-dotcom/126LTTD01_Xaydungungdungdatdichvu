@@ -14,6 +14,8 @@ import androidx.core.location.LocationManagerCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.resume
@@ -60,23 +62,36 @@ class DeviceLocation @Inject constructor(
             .minByOrNull { it.accuracy }
         if (recent != null) return recent.toFix()
 
-        val provider = when {
-            LocationManager.GPS_PROVIDER in providers && hasFinePermission() -> LocationManager.GPS_PROVIDER
-            LocationManager.NETWORK_PROVIDER in providers -> LocationManager.NETWORK_PROVIDER
-            else -> providers.first()
-        }
-        return withTimeoutOrNull(timeoutMillis) {
-            suspendCancellableCoroutine { continuation ->
-                val signal = CancellationSignal()
-                continuation.invokeOnCancellation { signal.cancel() }
+        // Ask every enabled provider at once and keep the first answer: GPS alone rarely gets a fix indoors
+        // within the timeout, while fused/network answer in a second or two.
+        val candidates = providers.filter { it != LocationManager.GPS_PROVIDER || hasFinePermission() }.ifEmpty { providers }
+        return withTimeoutOrNull(timeoutMillis) { firstFix(manager, candidates) }
+    }
+
+    @SuppressLint("MissingPermission")
+    private suspend fun firstFix(manager: LocationManager, candidates: List<String>): Fix? =
+        suspendCancellableCoroutine { continuation ->
+            val signals = candidates.map { CancellationSignal() }
+            val done = AtomicBoolean(false)
+            val pending = AtomicInteger(candidates.size)
+            fun finish(fix: Fix?) {
+                if (done.compareAndSet(false, true)) {
+                    signals.forEach { it.cancel() }
+                    continuation.resume(fix)
+                }
+            }
+            fun noAnswer() {
+                if (pending.decrementAndGet() == 0) finish(null)
+            }
+            continuation.invokeOnCancellation { signals.forEach { it.cancel() } }
+            candidates.forEachIndexed { index, provider ->
                 runCatching {
                     LocationManagerCompat.getCurrentLocation(
-                        manager, provider, signal, ContextCompat.getMainExecutor(context),
-                    ) { location -> if (continuation.isActive) continuation.resume(location?.toFix()) }
-                }.onFailure { if (continuation.isActive) continuation.resume(null) }
+                        manager, provider, signals[index], ContextCompat.getMainExecutor(context),
+                    ) { location -> if (location != null) finish(location.toFix()) else noAnswer() }
+                }.onFailure { noAnswer() }
             }
         }
-    }
 
     private fun hasFinePermission() =
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
