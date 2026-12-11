@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hairline between ledger rows, inset to the row padding. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:insetLeft="@dimen/space_l" android:insetRight="@dimen/space_l">
+    <shape android:shape="rectangle">
+        <size android:height="1dp" />
+        <solid android:color="@color/servio_divider" />
+    </shape>
+</inset>

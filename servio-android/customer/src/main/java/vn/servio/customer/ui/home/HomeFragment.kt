@@ -13,6 +13,8 @@ import vn.servio.core.utils.UiState
 import vn.servio.core.utils.collectWhenStarted
 import vn.servio.customer.R
 import vn.servio.customer.databinding.FragmentHomeBinding
+import vn.servio.customer.ui.category.CategoryListViewModel
+import vn.servio.customer.ui.notifications.NotificationTexts
 
 /** CS-06 Trang chủ (demo version): greeting, "Đăng yêu cầu" and categories from GET /service-categories (#29). */
 @AndroidEntryPoint
@@ -23,7 +25,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentHomeBinding.bind(view)
         val adapter = CategoryAdapter { category ->
-            findNavController().navigate(R.id.cs07, bundleOf("categoryId" to category.id))
+            findNavController().navigate(R.id.cs07, bundleOf(CategoryListViewModel.ARG_CATEGORY_ID to category.id))
         }
         binding.categoryList.layoutManager = GridLayoutManager(requireContext(), 2)
         binding.categoryList.adapter = adapter
@@ -32,6 +34,15 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         binding.seeAllButton.setOnClickListener { findNavController().navigate(R.id.cs07) }
         binding.retryButton.setOnClickListener { viewModel.load() }
         binding.swipeRefresh.setOnRefreshListener { viewModel.load() }
+        binding.bellButton.setOnClickListener { findNavController().navigate(R.id.cs31) }
+
+        collectWhenStarted(viewModel.unread) { unread ->
+            val badge = NotificationTexts.badge(unread)
+            binding.bellBadge.isVisible = badge != null
+            binding.bellBadge.text = badge
+            binding.bellButton.contentDescription =
+                if (badge == null) getString(R.string.home_notifications) else getString(R.string.home_notifications_unread, badge)
+        }
 
         collectWhenStarted(viewModel.state) { state ->
             binding.swipeRefresh.isRefreshing = state is UiState.Loading
@@ -47,5 +58,11 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 }
             }
         }
+    }
+
+    /** Opening CS-06 again (tab, back from CS-31 or any other screen) asks #104 again. */
+    override fun onStart() {
+        super.onStart()
+        viewModel.refreshUnread()
     }
 }

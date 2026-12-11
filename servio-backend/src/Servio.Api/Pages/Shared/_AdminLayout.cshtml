@@ -3,18 +3,34 @@
     var path = Context.Request.Path.Value?.ToLowerInvariant() ?? "";
     bool IsActive(string href) => href == "/admin" ? path is "/admin" or "/admin/" or "/admin/index" : path.StartsWith(href.ToLowerInvariant());
 
-    // AW pages in scope (spec 0.2.6). Change the href from /admin/soon/... to the real route when a page is built.
-    var menu = new (string Group, string Code, string Title, string Href)[]
+    // Admin pages in scope (spec 0.2.6 AW-02…AW-18, plus the optional AW-15). Icon = key of the SVG paths below.
+    var menu = new (string Group, string Title, string Href, string Icon)[]
     {
-        ("Tổng quan", "AW-02", "Dashboard", "/admin"),
-        ("Người dùng", "AW-03", "Người dùng", "/admin/soon/AW-03"),
-        ("Người dùng", "AW-04", "Duyệt đối tác (KYC)", "/admin/soon/AW-04"),
-        ("Vận hành", "AW-06", "Bài đăng", "/admin/soon/AW-06"),
-        ("Vận hành", "AW-07", "Đơn hàng", "/admin/soon/AW-07"),
-        ("Vận hành", "AW-08", "Khiếu nại", "/admin/soon/AW-08"),
-        ("Tài chính", "AW-18", "Công nợ & trả nợ", "/admin/soon/AW-18"),
-        ("Cấu hình", "AW-11", "Danh mục dịch vụ", "/admin/catalog/categories"),
+        ("Tổng quan", "Dashboard", "/admin", "grid"),
+        ("Người dùng", "Người dùng", "/admin/users", "users"),
+        ("Người dùng", "Duyệt đối tác (KYC)", "/admin/partners/verifications", "shield"),
+        ("Vận hành", "Bài đăng", "/admin/requests", "file"),
+        ("Vận hành", "Đơn hàng", "/admin/orders", "box"),
+        ("Vận hành", "Khiếu nại", "/admin/disputes", "alert"),
+        ("Tài chính", "Công nợ & trả nợ", "/admin/debts", "wallet"),
+        ("Cấu hình", "Danh mục dịch vụ", "/admin/catalog/categories", "layers"),
+        ("Cấu hình", "Tham số hệ thống", "/admin/settings", "sliders"),
     };
+    var icons = new Dictionary<string, string>
+    {
+        ["grid"] = "<rect x='3' y='3' width='7' height='7' rx='1.5'/><rect x='14' y='3' width='7' height='7' rx='1.5'/><rect x='3' y='14' width='7' height='7' rx='1.5'/><rect x='14' y='14' width='7' height='7' rx='1.5'/>",
+        ["users"] = "<circle cx='9' cy='8' r='3.5'/><path d='M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5'/><path d='M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.4 3.5 5.2'/>",
+        ["shield"] = "<path d='M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z'/><path d='M8.5 12l2.5 2.5 4.5-5'/>",
+        ["file"] = "<path d='M6 2.5h8l4.5 4.5v14.5H6z'/><path d='M14 2.5V7h4.5M9 12h6M9 16h6'/>",
+        ["box"] = "<path d='M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z'/><path d='M3.5 7.5L12 12l8.5-4.5M12 12v9'/>",
+        ["alert"] = "<path d='M12 3.5l9.5 16.5h-19z'/><path d='M12 10v4.5M12 17.5v.01'/>",
+        ["wallet"] = "<rect x='3' y='5.5' width='18' height='14' rx='2.5'/><path d='M3 9.5h18M16 14.5h2'/>",
+        ["layers"] = "<path d='M12 3l9 5-9 5-9-5z'/><path d='M3 13l9 5 9-5'/>",
+        ["sliders"] = "<path d='M4 7h10M18 7h2M4 17h4M12 17h8'/><circle cx='16' cy='7' r='2'/><circle cx='10' cy='17' r='2'/>",
+    };
+    var name = User.FindFirstValue(ClaimTypes.Name) ?? "Admin";
+    var initial = name.Trim().Length > 0 ? char.ToUpperInvariant(name.Trim()[0]).ToString() : "A";
+    var today = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(7));
 }
 <!doctype html>
 <html lang="vi">
@@ -22,14 +38,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>@ViewData["Title"] · Servio Admin</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" />
     <link rel="stylesheet" href="~/admin/admin.css" asp-append-version="true" />
 </head>
 <body>
 <div class="shell">
     <aside class="sidebar">
-        <a class="brand" href="/admin"><span class="brand-mark">S</span> Servio <small>Admin</small></a>
+        <a class="brand" href="/admin"><span class="brand-mark">S</span><span>Servio <small>Admin</small></span></a>
         <nav aria-label="Menu quản trị">
             @foreach (var group in menu.GroupBy(m => m.Group))
             {
@@ -37,26 +51,62 @@
                 @foreach (var item in group)
                 {
                     <a class="nav-link @(IsActive(item.Href) ? "active" : "")" href="@item.Href">
-                        <span class="nav-code">@item.Code</span>@item.Title
+                        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">@Html.Raw(icons[item.Icon])</svg>
+                        <span class="nav-title">@item.Title</span>
                     </a>
                 }
             }
         </nav>
+        <p class="sidebar-foot">Servio · đồ án môn học<br />nhóm Tam Tài</p>
     </aside>
     <div class="main">
         <header class="topbar">
-            <h1>@ViewData["Title"]</h1>
+            <div>
+                <p class="topbar-date">@today.ToString("dddd, dd/MM/yyyy", new System.Globalization.CultureInfo("vi-VN"))</p>
+                <h1>@ViewData["Title"]</h1>
+            </div>
             <div class="account">
-                <span>@User.FindFirstValue(ClaimTypes.Name)</span>
+                <span class="avatar-initial" aria-hidden="true">@initial</span>
+                <span class="account-name">@name</span>
                 <form method="post" action="/admin/logout">
                     <button type="submit" class="btn btn-ghost">Đăng xuất</button>
                 </form>
             </div>
         </header>
-        <main class="content">
-            @RenderBody()
-        </main>
+        <div class="page">
+            <main class="content">
+                @RenderBody()
+            </main>
+            <aside class="rail" id="urgent" aria-live="polite" aria-label="Việc cần xử lý gấp"></aside>
+        </div>
     </div>
 </div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script>
+    // "Cần xử lý gấp": the rail's HTML comes from /admin/urgent, refreshed every 30 s. An item not seen on the
+    // previous refresh pops a small toast (not on the first load, so opening a page stays quiet).
+    (() => {
+        const rail = document.getElementById("urgent"), toasts = document.getElementById("toasts");
+        let seen = null;
+        async function refresh() {
+            try {
+                const res = await fetch("/admin/urgent", { headers: { "Accept": "text/html" }, credentials: "same-origin" });
+                if (!res.ok || res.redirected) return;
+                rail.innerHTML = await res.text();
+                const items = [...rail.querySelectorAll("li[data-key]")];
+                if (seen) items.filter(li => !seen.has(li.dataset.key)).forEach(li => toast(li.querySelector("a")));
+                seen = new Set(items.map(li => li.dataset.key));
+            } catch { /* offline: keep what is shown */ }
+        }
+        function toast(link) {
+            const t = link.cloneNode(true);
+            t.className = "toast";
+            toasts.appendChild(t);
+            setTimeout(() => t.remove(), 8000);
+        }
+        refresh();
+        setInterval(refresh, 30000);
+    })();
+</script>
 </body>
 </html>

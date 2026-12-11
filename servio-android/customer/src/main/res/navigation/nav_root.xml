@@ -25,156 +25,90 @@
 
         <fragment
             android:id="@+id/cs07"
-            android:name="vn.servio.core.ui.placeholder.PlaceholderFragment"
+            android:name="vn.servio.customer.ui.category.CategoryListFragment"
             android:label="CS-07 Danh mục dịch vụ">
+            <!-- Level-1 group to preselect; null or unknown selects the first group. -->
             <argument
-                android:name="code"
-                android:defaultValue="CS-07"
-                app:argType="string" />
+                android:name="categoryId"
+                android:defaultValue="@null"
+                app:argType="string"
+                app:nullable="true" />
+            <!-- Prefills the search box (CS-06 "Tìm loại dịch vụ"). -->
             <argument
-                android:name="title"
-                android:defaultValue="Danh mục dịch vụ"
-                app:argType="string" />
+                android:name="keyword"
+                android:defaultValue="@null"
+                app:argType="string"
+                app:nullable="true" />
+            <!-- CS-08 "Đổi": return the picked service to the previous screen instead of opening a new flow. -->
             <argument
-                android:name="description"
-                android:defaultValue="Lưới danh mục cấp 1 → cấp 2"
-                app:argType="string" />
-            <argument
-                android:name="links"
-                android:defaultValue="cs08|Chọn dịch vụ → Tạo yêu cầu"
-                app:argType="string" />
+                android:name="pickResult"
+                android:defaultValue="false"
+                app:argType="boolean" />
         </fragment>
 
-        <fragment
-            android:id="@+id/cs08"
-            android:name="vn.servio.core.ui.placeholder.PlaceholderFragment"
-            android:label="CS-08 Tạo yêu cầu — B1 Mô tả">
-            <argument
-                android:name="code"
-                android:defaultValue="CS-08"
-                app:argType="string" />
-            <argument
-                android:name="title"
-                android:defaultValue="Tạo yêu cầu — B1 Mô tả"
-                app:argType="string" />
-            <argument
-                android:name="description"
-                android:defaultValue="Tiêu đề, mô tả, ảnh (POST /files)"
-                app:argType="string" />
-            <argument
-                android:name="links"
-                android:defaultValue="cs09|Bước 2: Địa chỉ &amp; thời gian"
-                app:argType="string" />
-        </fragment>
+        <!--
+          CS-08 → CS-11 share one CreateRequestViewModel, scoped to this graph:
+          navGraphViewModels(R.id.create_request_graph) { defaultViewModelProviderFactory } (Hilt factory).
+          categoryId = the level-2 service picked on CS-07; the ViewModel reads it from SavedStateHandle.
+        -->
+        <navigation
+            android:id="@+id/create_request_graph"
+            app:startDestination="@id/cs08">
 
-        <fragment
-            android:id="@+id/cs09"
-            android:name="vn.servio.core.ui.placeholder.PlaceholderFragment"
-            android:label="CS-09 Tạo yêu cầu — B2 Địa chỉ &amp; thời gian">
             <argument
-                android:name="code"
-                android:defaultValue="CS-09"
+                android:name="categoryId"
                 app:argType="string" />
-            <argument
-                android:name="title"
-                android:defaultValue="Tạo yêu cầu — B2 Địa chỉ &amp; thời gian"
-                app:argType="string" />
-            <argument
-                android:name="description"
-                android:defaultValue="Chọn địa chỉ từ sổ hoặc ghim bản đồ, lịch hẹn"
-                app:argType="string" />
-            <argument
-                android:name="links"
-                android:defaultValue="cs10|Bước 3: Ngân sách &amp; yêu cầu;cs12|Chọn vị trí trên bản đồ;cs13|Sổ địa chỉ"
-                app:argType="string" />
-        </fragment>
 
-        <fragment
-            android:id="@+id/cs10"
-            android:name="vn.servio.core.ui.placeholder.PlaceholderFragment"
-            android:label="CS-10 Tạo yêu cầu — B3 Ngân sách &amp; yêu cầu">
-            <argument
-                android:name="code"
-                android:defaultValue="CS-10"
-                app:argType="string" />
-            <argument
-                android:name="title"
-                android:defaultValue="Tạo yêu cầu — B3 Ngân sách &amp; yêu cầu"
-                app:argType="string" />
-            <argument
-                android:name="description"
-                android:defaultValue="Ngân sách, kinh nghiệm, đánh giá tối thiểu, bán kính"
-                app:argType="string" />
-            <argument
-                android:name="links"
-                android:defaultValue="cs11|Xem lại &amp; đăng"
-                app:argType="string" />
-        </fragment>
+            <fragment
+                android:id="@+id/cs08"
+                android:name="vn.servio.customer.ui.request.CreateRequestStep1Fragment"
+                android:label="CS-08 Tạo yêu cầu — B1 Mô tả">
+            </fragment>
 
-        <fragment
-            android:id="@+id/cs11"
-            android:name="vn.servio.core.ui.placeholder.PlaceholderFragment"
-            android:label="CS-11 Xem lại &amp; đăng">
-            <argument
-                android:name="code"
-                android:defaultValue="CS-11"
-                app:argType="string" />
-            <argument
-                android:name="title"
-                android:defaultValue="Xem lại &amp; đăng"
-                app:argType="string" />
-            <argument
-                android:name="description"
-                android:defaultValue="Tóm tắt và POST /service-requests (#36)"
-                app:argType="string" />
-            <argument
-                android:name="links"
-                android:defaultValue="cs15|Đăng → Chi tiết yêu cầu"
-                app:argType="string" />
-        </fragment>
+            <fragment
+                android:id="@+id/cs09"
+                android:name="vn.servio.customer.ui.request.CreateRequestStep2Fragment"
+                android:label="CS-09 Tạo yêu cầu — B2 Địa chỉ &amp; thời gian">
+            </fragment>
+
+            <fragment
+                android:id="@+id/cs10"
+                android:name="vn.servio.customer.ui.request.CreateRequestStep3Fragment"
+                android:label="CS-10 Tạo yêu cầu — B3 Ngân sách &amp; yêu cầu">
+            </fragment>
+
+            <fragment
+                android:id="@+id/cs11"
+                android:name="vn.servio.customer.ui.request.CreateRequestReviewFragment"
+                android:label="CS-11 Xem lại &amp; đăng">
+            </fragment>
+        </navigation>
 
         <fragment
             android:id="@+id/cs12"
-            android:name="vn.servio.core.ui.placeholder.PlaceholderFragment"
+            android:name="vn.servio.customer.ui.address.PickLocationFragment"
             android:label="CS-12 Chọn địa chỉ trên bản đồ">
             <argument
-                android:name="code"
-                android:defaultValue="CS-12"
-                app:argType="string" />
-            <argument
-                android:name="title"
-                android:defaultValue="Chọn địa chỉ trên bản đồ"
-                app:argType="string" />
-            <argument
-                android:name="description"
-                android:defaultValue="osmdroid, ghim vị trí + nhập địa chỉ tay, ghi công © OpenStreetMap"
-                app:argType="string" />
-            <argument
-                android:name="links"
-                android:defaultValue=""
-                app:argType="string" />
+                android:name="addressId"
+                android:defaultValue="@null"
+                app:argType="string"
+                app:nullable="true" />
         </fragment>
 
         <fragment
             android:id="@+id/cs13"
-            android:name="vn.servio.core.ui.placeholder.PlaceholderFragment"
+            android:name="vn.servio.customer.ui.address.AddressBookFragment"
             android:label="CS-13 Sổ địa chỉ">
             <argument
-                android:name="code"
-                android:defaultValue="CS-13"
-                app:argType="string" />
+                android:name="selectMode"
+                android:defaultValue="false"
+                app:argType="boolean" />
+            <!-- Select mode: the address ticked first (CS-09 passes the one in use). Null = the default address. -->
             <argument
-                android:name="title"
-                android:defaultValue="Sổ địa chỉ"
-                app:argType="string" />
-            <argument
-                android:name="description"
-                android:defaultValue="Danh sách địa chỉ (#12–#15)"
-                app:argType="string" />
-            <argument
-                android:name="links"
-                android:defaultValue="cs12|Thêm địa chỉ trên bản đồ"
-                app:argType="string" />
+                android:name="selectedAddressId"
+                android:defaultValue="@null"
+                app:argType="string"
+                app:nullable="true" />
         </fragment>
 
         <fragment
@@ -185,154 +119,90 @@
 
         <fragment
             android:id="@+id/cs15"
-            android:name="vn.servio.core.ui.placeholder.PlaceholderFragment"
+            android:name="vn.servio.customer.ui.requestdetail.RequestDetailFragment"
             android:label="CS-15 Chi tiết yêu cầu &amp; báo giá">
+            <!-- Set by CS-14 and by CS-11 after #36 (empty when opened from a placeholder link). -->
             <argument
-                android:name="code"
-                android:defaultValue="CS-15"
-                app:argType="string" />
-            <argument
-                android:name="title"
-                android:defaultValue="Chi tiết yêu cầu &amp; báo giá"
-                app:argType="string" />
-            <argument
-                android:name="description"
-                android:defaultValue="Trung tâm quyết định; báo giá realtime qua SignalR"
-                app:argType="string" />
-            <argument
-                android:name="links"
-                android:defaultValue="cs16|Xem báo giá;cs28|Chat với đối tác;cs18|Chọn đối tác"
+                android:name="requestId"
+                android:defaultValue=""
                 app:argType="string" />
         </fragment>
 
-        <fragment
+        <!-- Bottom sheet over CS-15; reads the quote from the CS-15 ViewModel (cs15 back stack entry). -->
+        <dialog
             android:id="@+id/cs16"
-            android:name="vn.servio.core.ui.placeholder.PlaceholderFragment"
+            android:name="vn.servio.customer.ui.requestdetail.QuoteDetailSheet"
             android:label="CS-16 Chi tiết báo giá">
             <argument
-                android:name="code"
-                android:defaultValue="CS-16"
+                android:name="quoteId"
+                android:defaultValue=""
                 app:argType="string" />
-            <argument
-                android:name="title"
-                android:defaultValue="Chi tiết báo giá"
-                app:argType="string" />
-            <argument
-                android:name="description"
-                android:defaultValue="Bottom sheet: hồ sơ đối tác + Chat / Chọn"
-                app:argType="string" />
-            <argument
-                android:name="links"
-                android:defaultValue="cs17|Hồ sơ đối tác;cs28|Chat;cs18|Chọn báo giá này"
-                app:argType="string" />
-        </fragment>
+        </dialog>
 
         <fragment
             android:id="@+id/cs17"
-            android:name="vn.servio.core.ui.placeholder.PlaceholderFragment"
+            android:name="vn.servio.customer.ui.partner.PartnerProfileFragment"
             android:label="CS-17 Hồ sơ công khai đối tác">
+            <!-- Set by CS-16 "Xem hồ sơ đầy đủ". requestId + quoteId only when that quote can be chosen (bottom bar). -->
             <argument
-                android:name="code"
-                android:defaultValue="CS-17"
+                android:name="partnerId"
+                android:defaultValue=""
                 app:argType="string" />
             <argument
-                android:name="title"
-                android:defaultValue="Hồ sơ công khai đối tác"
+                android:name="requestId"
+                android:defaultValue=""
                 app:argType="string" />
             <argument
-                android:name="description"
-                android:defaultValue="GET /partners/{id} (#27), đánh giá (#28)"
-                app:argType="string" />
-            <argument
-                android:name="links"
+                android:name="quoteId"
                 android:defaultValue=""
                 app:argType="string" />
         </fragment>
 
         <fragment
             android:id="@+id/cs18"
-            android:name="vn.servio.core.ui.placeholder.PlaceholderFragment"
-            android:label="CS-18 Xác nhận chọn đối tác">
+            android:name="vn.servio.customer.ui.confirmquote.ConfirmQuoteFragment"
+            android:label="CS-18 Xác nhận đặt dịch vụ">
+            <!-- Set by "Chọn" on CS-15/CS-16. CS-18 reads the quote (and its rowVersion) from #42 itself. -->
             <argument
-                android:name="code"
-                android:defaultValue="CS-18"
+                android:name="requestId"
+                android:defaultValue=""
                 app:argType="string" />
             <argument
-                android:name="title"
-                android:defaultValue="Xác nhận chọn đối tác"
-                app:argType="string" />
-            <argument
-                android:name="description"
-                android:defaultValue="Tóm tắt giá, tiền mặt (CASH), POST accept-quotes (#43)"
-                app:argType="string" />
-            <argument
-                android:name="links"
-                android:defaultValue="cs20|Xác nhận → Chi tiết đơn"
+                android:name="quoteId"
+                android:defaultValue=""
                 app:argType="string" />
         </fragment>
 
+        <!-- KH-5 part 1: tabs Đang diễn ra / Đã hoàn thành / Đã huỷ (#62); a card opens CS-20. -->
         <fragment
             android:id="@+id/cs19"
-            android:name="vn.servio.core.ui.placeholder.PlaceholderFragment"
-            android:label="CS-19 Đơn hàng">
-            <argument
-                android:name="code"
-                android:defaultValue="CS-19"
-                app:argType="string" />
-            <argument
-                android:name="title"
-                android:defaultValue="Đơn hàng"
-                app:argType="string" />
-            <argument
-                android:name="description"
-                android:defaultValue="Tab: Đang xử lý / Hoàn thành / Đã huỷ (#62)"
-                app:argType="string" />
-            <argument
-                android:name="links"
-                android:defaultValue="cs20|Mở một đơn"
-                app:argType="string" />
-        </fragment>
+            android:name="vn.servio.customer.ui.order.MyOrdersFragment"
+            android:label="CS-19 Đơn hàng" />
 
+        <!--
+          KH-5 part 1. Opened from CS-19, and by CS-18 after #43 (201); CS-18 is popped, so Back returns to CS-15.
+          CS-20c (cancel) is a dialog of this screen. CS-21, CS-22, CS-23, CS-33 come in later parts.
+        -->
         <fragment
             android:id="@+id/cs20"
-            android:name="vn.servio.core.ui.placeholder.PlaceholderFragment"
+            android:name="vn.servio.customer.ui.orderdetail.OrderDetailFragment"
             android:label="CS-20 Chi tiết đơn hàng">
             <argument
-                android:name="code"
-                android:defaultValue="CS-20"
-                app:argType="string" />
-            <argument
-                android:name="title"
-                android:defaultValue="Chi tiết đơn hàng"
-                app:argType="string" />
-            <argument
-                android:name="description"
-                android:defaultValue="Timeline + hành động theo trạng thái; hộp thoại &quot;Thợ đã đến?&quot; (#179)"
-                app:argType="string" />
-            <argument
-                android:name="links"
-                android:defaultValue="cs21|Theo dõi bản đồ;cs22|Duyệt phát sinh;cs23|Xác nhận hoàn thành;cs33|Khiếu nại;cs28|Chat"
+                android:name="orderId"
+                android:defaultValue=""
                 app:argType="string" />
         </fragment>
 
         <fragment
             android:id="@+id/cs21"
-            android:name="vn.servio.core.ui.placeholder.PlaceholderFragment"
+            android:name="vn.servio.customer.ui.tracking.OrderTrackingFragment"
             android:label="CS-21 Theo dõi bản đồ">
             <argument
-                android:name="code"
-                android:defaultValue="CS-21"
+                android:name="orderId"
+                android:defaultValue=""
                 app:argType="string" />
             <argument
-                android:name="title"
-                android:defaultValue="Theo dõi bản đồ"
-                app:argType="string" />
-            <argument
-                android:name="description"
-                android:defaultValue="osmdroid, marker cập nhật qua SignalR, nhãn &quot;Chưa cập nhật&quot;"
-                app:argType="string" />
-            <argument
-                android:name="links"
+                android:name="assignmentId"
                 android:defaultValue=""
                 app:argType="string" />
         </fragment>
@@ -361,226 +231,94 @@
 
         <fragment
             android:id="@+id/cs23"
-            android:name="vn.servio.core.ui.placeholder.PlaceholderFragment"
+            android:name="vn.servio.customer.ui.completion.ConfirmCompletionFragment"
             android:label="CS-23 Xác nhận hoàn thành">
             <argument
-                android:name="code"
-                android:defaultValue="CS-23"
-                app:argType="string" />
-            <argument
-                android:name="title"
-                android:defaultValue="Xác nhận hoàn thành"
-                app:argType="string" />
-            <argument
-                android:name="description"
-                android:defaultValue="Ảnh trước/sau, tổng tiền, &quot;Xác nhận và đã trả tiền mặt&quot; (#71)"
-                app:argType="string" />
-            <argument
-                android:name="links"
-                android:defaultValue="cs26|Đánh giá đối tác"
+                android:name="orderId"
+                android:defaultValue=""
                 app:argType="string" />
         </fragment>
 
         <fragment
             android:id="@+id/cs26"
-            android:name="vn.servio.core.ui.placeholder.PlaceholderFragment"
+            android:name="vn.servio.customer.ui.review.SubmitReviewFragment"
             android:label="CS-26 Đánh giá đối tác">
             <argument
-                android:name="code"
-                android:defaultValue="CS-26"
+                android:name="orderId"
+                android:defaultValue=""
                 app:argType="string" />
             <argument
-                android:name="title"
-                android:defaultValue="Đánh giá đối tác"
-                app:argType="string" />
-            <argument
-                android:name="description"
-                android:defaultValue="Sao + nhận xét (#95)"
-                app:argType="string" />
-            <argument
-                android:name="links"
+                android:name="assignmentId"
                 android:defaultValue=""
                 app:argType="string" />
         </fragment>
 
+        <!-- CS-27 Tin nhắn (shared core screen, #54). Opens the `chat` destination below. -->
         <fragment
             android:id="@+id/cs27"
-            android:name="vn.servio.core.ui.placeholder.PlaceholderFragment"
-            android:label="CS-27 Tin nhắn">
-            <argument
-                android:name="code"
-                android:defaultValue="CS-27"
-                app:argType="string" />
-            <argument
-                android:name="title"
-                android:defaultValue="Tin nhắn"
-                app:argType="string" />
-            <argument
-                android:name="description"
-                android:defaultValue="Danh sách hội thoại (#54); giao diện chat chung của Hiệp"
-                app:argType="string" />
-            <argument
-                android:name="links"
-                android:defaultValue="cs28|Mở một hội thoại"
-                app:argType="string" />
-        </fragment>
+            android:name="vn.servio.core.ui.chat.ConversationListFragment"
+            android:label="CS-27 Tin nhắn" />
 
+        <!--
+          CS-28 Phòng chat (shared core screen). The id must be `chat`: core navigates to R.id.chat. Opened from CS-27 and
+          from "Nhắn tin" on CS-15/CS-16 with the quote's conversationId. Not a tab, so the bottom nav is hidden.
+        -->
         <fragment
-            android:id="@+id/cs28"
-            android:name="vn.servio.core.ui.placeholder.PlaceholderFragment"
+            android:id="@+id/chat"
+            android:name="vn.servio.core.ui.chat.ChatFragment"
             android:label="CS-28 Phòng chat">
             <argument
-                android:name="code"
-                android:defaultValue="CS-28"
-                app:argType="string" />
-            <argument
-                android:name="title"
-                android:defaultValue="Phòng chat"
-                app:argType="string" />
-            <argument
-                android:name="description"
-                android:defaultValue="Hub /hubs/chat; giao diện chat chung"
-                app:argType="string" />
-            <argument
-                android:name="links"
-                android:defaultValue=""
-                app:argType="string" />
+                android:name="conversationId"
+                android:defaultValue="@null"
+                app:argType="string"
+                app:nullable="true" />
         </fragment>
 
         <fragment
             android:id="@+id/cs29"
-            android:name="vn.servio.core.ui.placeholder.PlaceholderFragment"
+            android:name="vn.servio.customer.ui.profile.ProfileFragment"
             android:label="CS-29 Tài khoản">
-            <argument
-                android:name="code"
-                android:defaultValue="CS-29"
-                app:argType="string" />
-            <argument
-                android:name="title"
-                android:defaultValue="Tài khoản"
-                app:argType="string" />
-            <argument
-                android:name="description"
-                android:defaultValue="Hồ sơ, địa chỉ, ví, thông báo, cài đặt, hỗ trợ"
-                app:argType="string" />
-            <argument
-                android:name="links"
-                android:defaultValue="cs13|Sổ địa chỉ;cs30|Ví &amp; phí huỷ;cs31|Thông báo;cs32|Cài đặt;cs34|Trung tâm hỗ trợ"
-                app:argType="string" />
         </fragment>
 
+        <!-- Sửa hồ sơ: "Sửa" on CS-29 (#10 PATCH /users/me). -->
+        <fragment
+            android:id="@+id/editProfile"
+            android:name="vn.servio.customer.ui.profile.EditProfileFragment"
+            android:label="Sửa hồ sơ" />
+
+        <!-- CS-30 Phí huỷ và giao dịch: from CS-29 and from "Xem phí huỷ" of CS-11 (posting blocked by the debt). -->
         <fragment
             android:id="@+id/cs30"
-            android:name="vn.servio.core.ui.placeholder.PlaceholderFragment"
-            android:label="CS-30 Ví &amp; giao dịch">
-            <argument
-                android:name="code"
-                android:defaultValue="CS-30"
-                app:argType="string" />
-            <argument
-                android:name="title"
-                android:defaultValue="Ví &amp; giao dịch"
-                app:argType="string" />
-            <argument
-                android:name="description"
-                android:defaultValue="Phí huỷ còn nợ + khai báo đã chuyển khoản (#155, #156)"
-                app:argType="string" />
-            <argument
-                android:name="links"
-                android:defaultValue=""
-                app:argType="string" />
-        </fragment>
+            android:name="vn.servio.customer.ui.wallet.WalletFragment"
+            android:label="CS-30 Phí huỷ và giao dịch" />
 
+        <!-- CS-31 Thông báo (KH-7): from the bell of CS-06 and from CS-29. Opens CS-20, CS-15 or CS-30 from a row. -->
         <fragment
             android:id="@+id/cs31"
-            android:name="vn.servio.core.ui.placeholder.PlaceholderFragment"
-            android:label="CS-31 Thông báo">
-            <argument
-                android:name="code"
-                android:defaultValue="CS-31"
-                app:argType="string" />
-            <argument
-                android:name="title"
-                android:defaultValue="Thông báo"
-                app:argType="string" />
-            <argument
-                android:name="description"
-                android:defaultValue="Danh sách thông báo (#101–#104)"
-                app:argType="string" />
-            <argument
-                android:name="links"
-                android:defaultValue=""
-                app:argType="string" />
-        </fragment>
+            android:name="vn.servio.customer.ui.notifications.NotificationsFragment"
+            android:label="CS-31 Thông báo" />
 
         <fragment
             android:id="@+id/cs32"
-            android:name="vn.servio.core.ui.placeholder.PlaceholderFragment"
+            android:name="vn.servio.customer.ui.settings.SettingsFragment"
             android:label="CS-32 Cài đặt">
-            <argument
-                android:name="code"
-                android:defaultValue="CS-32"
-                app:argType="string" />
-            <argument
-                android:name="title"
-                android:defaultValue="Cài đặt"
-                app:argType="string" />
-            <argument
-                android:name="description"
-                android:defaultValue="Đồ án: chỉ gồm Đăng xuất"
-                app:argType="string" />
-            <argument
-                android:name="links"
-                android:defaultValue=""
-                app:argType="string" />
-            <argument
-                android:name="showLogout"
-                android:defaultValue="true"
-                app:argType="boolean" />
         </fragment>
 
+        <!-- CS-33 Gửi khiếu nại (KH-7, #146): from the CS-20 menu and from CS-23. Once sent it lands on CS-20. -->
         <fragment
             android:id="@+id/cs33"
-            android:name="vn.servio.core.ui.placeholder.PlaceholderFragment"
-            android:label="CS-33 Khiếu nại">
+            android:name="vn.servio.customer.ui.dispute.CreateDisputeFragment"
+            android:label="CS-33 Gửi khiếu nại">
             <argument
-                android:name="code"
-                android:defaultValue="CS-33"
-                app:argType="string" />
-            <argument
-                android:name="title"
-                android:defaultValue="Khiếu nại"
-                app:argType="string" />
-            <argument
-                android:name="description"
-                android:defaultValue="Tạo khiếu nại cho đơn (#146)"
-                app:argType="string" />
-            <argument
-                android:name="links"
+                android:name="orderId"
                 android:defaultValue=""
                 app:argType="string" />
         </fragment>
 
+        <!-- Hotline and FAQ, every figure from GET /app-config (#107). -->
         <fragment
             android:id="@+id/cs34"
-            android:name="vn.servio.core.ui.placeholder.PlaceholderFragment"
-            android:label="CS-34 Trung tâm hỗ trợ">
-            <argument
-                android:name="code"
-                android:defaultValue="CS-34"
-                app:argType="string" />
-            <argument
-                android:name="title"
-                android:defaultValue="Trung tâm hỗ trợ"
-                app:argType="string" />
-            <argument
-                android:name="description"
-                android:defaultValue="Trang tĩnh: hotline"
-                app:argType="string" />
-            <argument
-                android:name="links"
-                android:defaultValue=""
-                app:argType="string" />
-        </fragment>
+            android:name="vn.servio.customer.ui.support.SupportFragment"
+            android:label="CS-34 Trung tâm hỗ trợ" />
     </navigation>
 </navigation>

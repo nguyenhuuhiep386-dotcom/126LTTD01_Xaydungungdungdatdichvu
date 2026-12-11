@@ -15,14 +15,14 @@ namespace Servio.Tests.Services;
 /// Reference test for services: EF Core InMemory database + FakeTimeProvider, Arrange/Act/Assert.
 /// InMemory does not support ExecuteUpdate/transactions; test those paths against SQL Server manually.
 /// </summary>
-public sealed class AuthServiceTests
+public sealed class AuthServiceTests : IDisposable
 {
     private const string FixedCode = "123456";
-    private readonly FakeTimeProvider _clock = new(new DateTimeOffset(2026, 10, 1, 8, 0, 0, TimeSpan.Zero));
-    private readonly ServioDbContext _db = new(new DbContextOptionsBuilder<ServioDbContext>()
-        .UseInMemoryDatabase(Guid.NewGuid().ToString())
-        .AddInterceptors(new InMemoryRowVersionInterceptor())
-        .Options);
+    private readonly TestContext _ctx = new();
+    private FakeTimeProvider _clock => _ctx.Clock;
+    private ServioDbContext _db => _ctx.Db;
+
+    public void Dispose() => _ctx.Dispose();
 
     private AuthService CreateService(string? fixedCode = FixedCode)
     {
@@ -31,7 +31,7 @@ public sealed class AuthServiceTests
         return new AuthService(
             _db,
             tokens,
-            new UserService(_db, _clock),
+            _ctx.Users(),
             Options.Create(new OtpOptions { FixedCode = fixedCode }),
             _clock,
             new FakeHostEnvironment(),
@@ -158,5 +158,19 @@ public sealed class AuthServiceTests
         public string ApplicationName { get; set; } = "Servio.Api";
         public string ContentRootPath { get; set; } = "";
         public Microsoft.Extensions.FileProviders.IFileProvider ContentRootFileProvider { get; set; } = null!;
+    }
+
+    [Fact]
+    public async Task ExpiredOtpCodes_AreDeletedADayLater()
+    {
+        var auth = CreateService();
+        await auth.RequestOtpAsync(new OtpRequest("0901234567", OtpPurpose.Login, AppFlavor.Customer), default);
+
+        var kept = await auth.PurgeExpiredOtpsAsync(default);
+        _clock.Advance(TimeSpan.FromDays(1.1));
+        var purged = await auth.PurgeExpiredOtpsAsync(default);
+
+        Assert.Equal((0, 1), (kept, purged));
+        Assert.False(await _db.OtpCodes.AnyAsync());
     }
 }

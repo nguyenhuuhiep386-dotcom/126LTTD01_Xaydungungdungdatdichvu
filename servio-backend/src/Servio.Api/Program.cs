@@ -1,6 +1,8 @@
+using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
@@ -9,9 +11,22 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Servio.Api.Common;
 using Servio.Api.Data;
+using Servio.Api.Hubs;
+using Servio.Api.Jobs;
+using Servio.Api.Services;
 using Servio.Api.Services.Admin;
 using Servio.Api.Services.Auth;
+using Servio.Api.Services.Chat;
 using Servio.Api.Services.Catalog;
+using Servio.Api.Services.Feed;
+using Servio.Api.Services.Files;
+using Servio.Api.Services.Orders;
+using Servio.Api.Services.Wallets;
+using Servio.Api.Services.Notifications;
+using Servio.Api.Services.Reviews;
+using Servio.Api.Services.Partners;
+using Servio.Api.Services.Quotes;
+using Servio.Api.Services.Requests;
 using Servio.Api.Services.Users;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -30,6 +45,7 @@ if (!string.IsNullOrEmpty(config["Otp:FixedCode"]) && !isDemoEnvironment)
 }
 builder.Services.Configure<JwtOptions>(config.GetSection(JwtOptions.Section));
 builder.Services.Configure<OtpOptions>(config.GetSection(OtpOptions.Section));
+builder.Services.Configure<FileStorageOptions>(config.GetSection(FileStorageOptions.Section));
 builder.Services.AddSingleton(TimeProvider.System);
 
 // ---------- Database ----------
@@ -41,7 +57,42 @@ builder.Services.AddDbContext<ServioDbContext>(options => options.UseSqlServer(
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<UserService>();
+builder.Services.AddScoped<ConsentService>();
+builder.Services.AddScoped<AccountDeletionService>();
 builder.Services.AddScoped<CategoryService>();
+builder.Services.AddScoped<SystemConfigService>();
+builder.Services.AddScoped<FileService>();
+builder.Services.AddScoped<AddressService>();
+builder.Services.AddScoped<PartnerProfileService>();
+builder.Services.AddScoped<PartnerSkillService>();
+builder.Services.AddScoped<PartnerPublicService>();
+builder.Services.AddScoped<PartnerVerificationService>();
+builder.Services.AddScoped<AdminCategoryService>();
+builder.Services.AddScoped<CodeGenerator>();
+builder.Services.AddScoped<FeedService>();
+builder.Services.AddScoped<ServiceRequestService>();
+builder.Services.AddScoped<QuoteService>();
+builder.Services.AddScoped<ChatService>();
+builder.Services.AddSingleton<IRealtimeNotifier, SignalRNotifier>();
+builder.Services.AddScoped<OrderWorkflow>();
+builder.Services.AddScoped<OrderService>();
+builder.Services.AddScoped<AssignmentService>();
+builder.Services.AddScoped<ExtraChargeService>();
+builder.Services.AddScoped<TrackingService>();
+builder.Services.AddScoped<WalletService>();
+builder.Services.AddScoped<CompletionService>();
+builder.Services.AddScoped<CancellationService>();
+builder.Services.Configure<FcmOptions>(config.GetSection(FcmOptions.Section));
+builder.Services.AddHttpClient<IPushSender, FcmPushSender>();
+builder.Services.AddScoped<NotificationService>();
+builder.Services.AddScoped<ReviewService>();
+builder.Services.AddScoped<DisputeService>();
+builder.Services.AddScoped<AdminUserService>();
+builder.Services.AddScoped<DemoSeeder>();
+builder.Services.AddHostedService<ExpiryJob>();
+builder.Services.AddSignalR().AddJsonProtocol(options =>
+    options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseUpper)));
+builder.Services.AddMemoryCache();
 
 // ---------- Authentication: JWT for the apps, cookie for admin pages ----------
 builder.Services
@@ -58,7 +109,7 @@ builder.Services
             RoleClaimType = TokenService.RoleClaim,
             ClockSkew = TimeSpan.FromSeconds(30),
         };
-        // SignalR hubs (added in later work packages) send the token as ?access_token=...
+        // SignalR hubs (/hubs/feed, /hubs/orders, /hubs/chat) send the token as ?access_token=...
         options.Events = new JwtBearerEvents
         {
             OnMessageReceived = context =>
@@ -89,18 +140,39 @@ builder.Services
     {
         options.LoginPath = "/admin/login";
         options.LogoutPath = "/admin/logout";
-        options.AccessDeniedPath = "/admin/login";
+        options.AccessDeniedPath = "/admin/denied";
         options.Cookie.Name = "servio.admin";
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Strict;
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
+        // A cookie of a deactivated or deleted admin (e.g. after re-running 01_schema.sql) must stop working at once.
+        options.Events.OnValidatePrincipal = async context =>
+        {
+            var id = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+            var db = context.HttpContext.RequestServices.GetRequiredService<ServioDbContext>();
+            var active = Guid.TryParse(id, out var adminId) &&
+                         await db.AdminUsers.AnyAsync(a => a.Id == adminId && a.IsActive, context.HttpContext.RequestAborted);
+            if (!active)
+            {
+                context.RejectPrincipal();
+                await context.HttpContext.SignOutAsync(AuthPolicies.AdminScheme);
+            }
+        };
     });
 
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy(AuthPolicies.Customer, p => p.RequireRole(nameof(UserRoleType.Customer)))
     .AddPolicy(AuthPolicies.Partner, p => p.RequireRole(nameof(UserRoleType.Partner)))
-    .AddPolicy(AuthPolicies.Admin, p => p.AddAuthenticationSchemes(AuthPolicies.AdminScheme).RequireAuthenticatedUser());
+    .AddPolicy(AuthPolicies.Admin, p => p.AddAuthenticationSchemes(AuthPolicies.AdminScheme).RequireAuthenticatedUser())
+    .AddPolicy(AuthPolicies.AdminOperator, p => p.AddAuthenticationSchemes(AuthPolicies.AdminScheme)
+        .RequireRole(nameof(AdminRole.SuperAdmin), nameof(AdminRole.Operator)))
+    .AddPolicy(AuthPolicies.AdminSupport, p => p.AddAuthenticationSchemes(AuthPolicies.AdminScheme)
+        .RequireRole(nameof(AdminRole.SuperAdmin), nameof(AdminRole.Operator), nameof(AdminRole.Support)))
+    .AddPolicy(AuthPolicies.AdminFinance, p => p.AddAuthenticationSchemes(AuthPolicies.AdminScheme)
+        .RequireRole(nameof(AdminRole.SuperAdmin), nameof(AdminRole.Finance)))
+    .AddPolicy(AuthPolicies.AdminSuper, p => p.AddAuthenticationSchemes(AuthPolicies.AdminScheme)
+        .RequireRole(nameof(AdminRole.SuperAdmin)));
 
 // ---------- Rate limiting ----------
 builder.Services.AddRateLimiter(options =>
@@ -127,6 +199,7 @@ builder.Services
     })
     .ConfigureApiBehaviorOptions(options => options.InvalidModelStateResponseFactory = ApiExceptionHandler.InvalidModelState);
 
+builder.Services.Configure<RouteOptions>(options => options.LowercaseUrls = true);
 builder.Services.AddRazorPages(options =>
 {
     options.Conventions.AuthorizeFolder("/Admin", AuthPolicies.Admin);
@@ -168,7 +241,10 @@ if (isDemoEnvironment)
     app.UseSwaggerUI(options => options.DocumentTitle = "Servio API");
 }
 
-app.UseStaticFiles();
+// wwwroot/downloads holds the demo APKs and version.json for the in-app update check (servio-android/publish-update.ps1).
+var contentTypes = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
+contentTypes.Mappings[".apk"] = "application/vnd.android.package-archive";
+app.UseStaticFiles(new StaticFileOptions { ContentTypeProvider = contentTypes });
 app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();
@@ -176,10 +252,20 @@ app.UseAuthorization();
 
 app.MapHealthChecks("/health/live");
 app.MapControllers();
+app.MapHub<FeedHub>("/hubs/feed");
+app.MapHub<OrdersHub>("/hubs/orders");
+app.MapHub<ChatHub>("/hubs/chat");
 app.MapRazorPages();
 app.MapGet("/", () => Results.Redirect(isDemoEnvironment ? "/swagger" : "/admin")).ExcludeFromDescription();
 
 await AdminSeeder.SeedAsync(app.Services);
+if (args.Contains("--seed-demo"))
+{
+    // One-off: create the demo data (docs/huong-dan-phat-trien.md) and exit without starting the server.
+    using var scope = app.Services.CreateScope();
+    await scope.ServiceProvider.GetRequiredService<DemoSeeder>().RunAsync();
+    return;
+}
 await app.RunAsync();
 
 public partial class Program;

@@ -195,6 +195,19 @@ CREATE TABLE dbo.UserDevices (
     CONSTRAINT UQ_UserDevices_User_Device_Flavor UNIQUE (UserId, DeviceId, AppFlavor)
 );
 
+CREATE TABLE dbo.UserConsents (                               -- append-only proof of consent (Luật 91/2025 Điều 9, NĐ 356/2025 Điều 6)
+    Id            uniqueidentifier NOT NULL CONSTRAINT PK_UserConsents PRIMARY KEY,
+    UserId        uniqueidentifier NOT NULL CONSTRAINT FK_UserConsents_Users REFERENCES dbo.Users (Id),
+    Purpose       tinyint          NOT NULL,                 -- 1=TERMS_AND_PRIVACY, 2=KYC_IDENTITY, 3=LOCATION_SHARING
+    Granted       bit              NOT NULL,                 -- 0 = withdrawn; the newest row per (UserId, Purpose) is the current choice
+    PolicyVersion varchar(20)      NOT NULL,
+    AppFlavor     tinyint          NOT NULL,                 -- 1=CUSTOMER, 2=PARTNER
+    IpAddress     varchar(45)      NULL,
+    UserAgent     nvarchar(300)    NULL,
+    CreatedAt     datetimeoffset   NOT NULL CONSTRAINT DF_UserConsents_CreatedAt DEFAULT SYSUTCDATETIME()
+);
+CREATE INDEX IX_UserConsents_User_Purpose ON dbo.UserConsents (UserId, Purpose, CreatedAt);
+
 CREATE TABLE dbo.RefreshTokens (
     Id                uniqueidentifier NOT NULL CONSTRAINT PK_RefreshTokens PRIMARY KEY,
     UserId            uniqueidentifier NOT NULL CONSTRAINT FK_RefreshTokens_Users REFERENCES dbo.Users (Id),
@@ -235,7 +248,7 @@ CREATE TABLE dbo.UploadedFiles (
     SizeBytes   bigint           NOT NULL,
     Width       int              NULL,
     Height      int              NULL,
-    Status      tinyint          NOT NULL CONSTRAINT DF_UploadedFiles_Status DEFAULT 3, -- 3=READY, 4=REJECTED
+    Status      tinyint          NOT NULL CONSTRAINT DF_UploadedFiles_Status DEFAULT 3, -- 3=READY, 4=REJECTED, 5=DELETED (account deletion)
     IsPrivate   bit              NOT NULL CONSTRAINT DF_UploadedFiles_IsPrivate DEFAULT 0,
     CreatedAt   datetimeoffset   NOT NULL CONSTRAINT DF_UploadedFiles_CreatedAt DEFAULT SYSUTCDATETIME()
 );
@@ -306,6 +319,7 @@ CREATE TABLE dbo.ServiceRequests (
     SearchRadiusKm         int              NOT NULL CONSTRAINT DF_ServiceRequests_SearchRadiusKm DEFAULT 10,
     Status                 tinyint          NOT NULL,        -- 1=DRAFT, 2=OPEN, 3=MATCHED, 4=EXPIRED, 5=CANCELLED, 6=REJECTED_BY_MODERATION
     QuoteCount             int              NOT NULL CONSTRAINT DF_ServiceRequests_QuoteCount DEFAULT 0,
+    BroadcastCount         int              NOT NULL CONSTRAINT DF_ServiceRequests_BroadcastCount DEFAULT 0, -- partners pushed the post when it was published
     ViewCount              int              NOT NULL CONSTRAINT DF_ServiceRequests_ViewCount DEFAULT 0,
     Revision               int              NOT NULL CONSTRAINT DF_ServiceRequests_Revision DEFAULT 1, -- always 1 in the course scope
     ExpiresAt              datetimeoffset   NULL,
@@ -382,9 +396,10 @@ CREATE TABLE dbo.Orders (
     CreatedAt              datetimeoffset   NOT NULL CONSTRAINT DF_Orders_CreatedAt DEFAULT SYSUTCDATETIME(),
     UpdatedAt              datetimeoffset   NOT NULL CONSTRAINT DF_Orders_UpdatedAt DEFAULT SYSUTCDATETIME(),
     RowVersion             rowversion       NOT NULL,
-    CONSTRAINT UQ_Orders_Code UNIQUE (Code),
-    CONSTRAINT UQ_Orders_ServiceRequestId UNIQUE (ServiceRequestId)
+    CONSTRAINT UQ_Orders_Code UNIQUE (Code)
 );
+-- One live order per post: when the partner cancels, the post reopens and the customer picks another quote (new order).
+CREATE UNIQUE INDEX UX_Orders_ServiceRequestId_Live ON dbo.Orders (ServiceRequestId) WHERE Status <> 9;
 CREATE INDEX IX_Orders_Customer_Status ON dbo.Orders (CustomerId, Status);
 CREATE INDEX IX_Orders_Status_CreatedAt ON dbo.Orders (Status, CreatedAt DESC);
 
@@ -417,6 +432,8 @@ CREATE TABLE dbo.OrderAssignments (
     ArrivalDistanceMeters      int              NULL,
     ArrivalAccuracyMeters      int              NULL,
     CustomerConfirmedArrivalAt datetimeoffset   NULL,
+    ArrivalRejectedAt          datetimeoffset   NULL,        -- last GPS check-in (#68) refused; #178 needs one within 10 minutes
+    ArrivalRejectCode          varchar(40)      NULL,        -- its error code: TOO_FAR_FROM_ADDRESS, GPS_NOT_RELIABLE, MOCK_LOCATION_DETECTED
     LastLatitude               decimal(9, 6)    NULL,        -- latest point from hub UpdateLocation (course scope)
     LastLongitude              decimal(9, 6)    NULL,
     LastLocationAccuracy       int              NULL,
@@ -560,7 +577,7 @@ CREATE TABLE dbo.Transactions (
     Code                  varchar(30)      NOT NULL,
     OrderId               uniqueidentifier NULL CONSTRAINT FK_Transactions_Orders REFERENCES dbo.Orders (Id),
     UserId                uniqueidentifier NOT NULL CONSTRAINT FK_Transactions_Users REFERENCES dbo.Users (Id),
-    Type                  tinyint          NOT NULL,         -- 1=PAYMENT, 5=DEBT_PAYMENT
+    Type                  tinyint          NOT NULL,         -- 1=PAYMENT, 5=DEBT_PAYMENT, 6=PAYMENT_REVERSAL (#177)
     Provider              tinyint          NOT NULL,         -- 1=CASH, 6=BANK_TRANSFER, 7=INTERNAL_OFFSET
     Amount                decimal(18, 2)   NOT NULL,
     Currency              char(3)          NOT NULL CONSTRAINT DF_Transactions_Currency DEFAULT 'VND',
@@ -591,7 +608,7 @@ CREATE TABLE dbo.WalletTransactions (                          -- append-only le
     OrderAssignmentId    uniqueidentifier NULL CONSTRAINT FK_WalletTransactions_OrderAssignments REFERENCES dbo.OrderAssignments (Id),
     TransactionId        uniqueidentifier NULL CONSTRAINT FK_WalletTransactions_Transactions REFERENCES dbo.Transactions (Id),
     CancellationChargeId uniqueidentifier NULL CONSTRAINT FK_WalletTransactions_CancellationCharges REFERENCES dbo.CancellationCharges (Id),
-    Type                 tinyint          NOT NULL,          -- 3=ORDER_EARNING, 4=COMMISSION, 7=CANCELLATION_FEE, 8=ADJUSTMENT
+    Type                 tinyint          NOT NULL,          -- 3=ORDER_EARNING, 4=COMMISSION, 5=DEBT_PAYMENT, 7=CANCELLATION_FEE, 8=ADJUSTMENT
     Direction            tinyint          NOT NULL,          -- 1=CREDIT, 2=DEBIT
     Bucket               tinyint          NOT NULL,          -- 1=AVAILABLE, 3=DEBT
     LiabilityRole        tinyint          NOT NULL,          -- 1=CUSTOMER, 2=PARTNER

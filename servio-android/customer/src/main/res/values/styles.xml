@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round buttons floating over a map (CS-12). -->
+    <style name="ShapeAppearance.Servio.Circle" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <!-- Icon + text row of the CS-15 request card and quote cards. -->
+    <style name="Widget.Servio.RequestInfoRow" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/space_s</item>
+        <item name="android:drawablePadding">@dimen/space_s</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:textAppearance">@style/TextAppearance.Servio.Caption</item>
+        <item name="android:textColor">@color/servio_text_primary</item>
+    </style>
+
+    <!-- Bottom sheets (CS-08 "Thêm ảnh"): cream surface instead of the Material default container colour. -->
+    <style name="ThemeOverlay.Servio.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="colorSurfaceContainerLow">@color/servio_surface</item>
+    </style>
+
+    <!--
+      CS-09 time cards, day chips and slots: accent outline on pale yellow when checked. The ✓ is an ImageView in
+      front of the text (as in Figma), so the card's own corner icon is off. Shown checked through setChecked only.
+    -->
+    <style name="Widget.Servio.Card.Choice" parent="Widget.Servio.Card">
+        <item name="android:checkable">true</item>
+        <item name="checkedIcon">@null</item>
+        <item name="cardBackgroundColor">@color/schedule_choice_bg</item>
+        <item name="strokeColor">@color/schedule_choice_stroke</item>
+        <item name="cardForegroundColor">@android:color/transparent</item>
+    </style>
+
+    <!-- Day chips and slots are pills (radius chips on CS-10 too). -->
+    <style name="Widget.Servio.Card.Choice.Pill">
+        <item name="shapeAppearance">@style/ShapeAppearance.Servio.Circle</item>
+    </style>
+
+    <!-- CS-10 budget radios and requirement checkboxes, coloured as in Figma. -->
+    <style name="Widget.Servio.RadioButton" parent="Widget.Material3.CompoundButton.RadioButton">
+        <item name="buttonTint">@color/request_radio</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">@dimen/space_s</item>
+        <item name="android:textAppearance">@style/TextAppearance.Servio.Body</item>
+    </style>
+
+    <style name="Widget.Servio.CheckBox" parent="Widget.Material3.CompoundButton.CheckBox">
+        <item name="buttonTint">@color/request_check_box</item>
+        <item name="buttonIconTint">@color/request_check_icon</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">@dimen/space_s</item>
+        <item name="android:textAppearance">@style/TextAppearance.Servio.Body</item>
+    </style>
+
+    <!-- "Đã xác minh danh tính" of CS-16 and CS-17 (identityVerified = KYC approved by an admin). -->
+    <style name="Widget.Servio.VerifiedBadge" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:drawablePadding">@dimen/space_xs</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:text">@string/partner_identity_verified</item>
+        <item name="android:textAppearance">@style/TextAppearance.Servio.Caption</item>
+        <item name="android:textColor">@color/servio_success</item>
+        <item name="drawableStartCompat">@drawable/ic_verified</item>
+    </style>
+</resources>
