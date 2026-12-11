@@ -81,7 +81,8 @@ class FeedViewModel @Inject constructor(
         _switching.value = true
         viewModelScope.launch {
             val result = if (online) {
-                val fix = deviceLocation.current()
+                // Matching only needs the rough area: a fix from the last few minutes is enough.
+                val fix = deviceLocation.current(maxAgeMillis = ONLINE_FIX_MAX_AGE_MILLIS, timeoutMillis = ONLINE_FIX_TIMEOUT_MILLIS)
                 if (fix == null) {
                     _switching.value = false
                     _events.send(Event.LocationUnavailable)
@@ -118,5 +119,10 @@ class FeedViewModel @Inject constructor(
             }
         }
         if (added) _newCount.update { it + 1 }
+    }
+
+    private companion object {
+        const val ONLINE_FIX_MAX_AGE_MILLIS = 5 * 60_000L
+        const val ONLINE_FIX_TIMEOUT_MILLIS = 20_000L
     }
 }

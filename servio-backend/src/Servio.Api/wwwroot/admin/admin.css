@@ -65,8 +65,6 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 .nav-link.active { background: var(--primary); color: var(--on-primary); box-shadow: 0 6px 16px rgba(245, 185, 65, .25); }
 .nav-icon { width: 19px; height: 19px; flex: none; }
 .nav-title { flex: 1; }
-.nav-code { font-size: 10px; font-weight: 600; opacity: .55; white-space: nowrap; }
-.nav-link.active .nav-code { opacity: .7; }
 .sidebar-foot { margin: auto 12px 0; padding-top: 24px; font-size: 12px; color: var(--side-muted); }
 
 .main { min-width: 0; }
@@ -196,7 +194,7 @@ a.card:hover { text-decoration: none; box-shadow: var(--shadow); transform: tran
 .doc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
 .doc { margin: 0; padding: 12px; }
 .doc img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; background: var(--surface-variant); }
-.doc figcaption { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 10px; }
+.doc figcaption { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 10px; }
 
 .decision { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
 .decision h3 { margin: 0 0 6px; font-size: 16px; }

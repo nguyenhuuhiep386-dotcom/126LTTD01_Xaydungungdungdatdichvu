@@ -22,7 +22,7 @@ import vn.servio.customer.ui.order.OrderFormat
 
 /**
  * CS-29 Tài khoản: #9 and #12, plus the fee (#87) and unread (#104) counters, all reloaded on every resume.
- * No "Sửa" button of the Figma: it stays hidden until profile editing (#10) is built.
+ * "Sửa" opens Sửa hồ sơ (#10); coming back reloads, so the new name shows at once.
  */
 @AndroidEntryPoint
 class ProfileFragment : Fragment(R.layout.fragment_profile) {
@@ -40,6 +40,10 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         binding.settingsRow.subtitle.setText(R.string.account_settings_subtitle)
         binding.version.text = getString(R.string.account_version, BuildConfig.VERSION_NAME)
 
+        binding.editButton.setOnClickListener {
+            val navController = findNavController()
+            if (navController.currentDestination?.id == R.id.cs29) navController.navigate(R.id.editProfile)
+        }
         binding.retryButton.setOnClickListener { viewModel.load() }
         binding.swipeRefresh.setOnRefreshListener { viewModel.load() }
 

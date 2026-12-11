@@ -3,18 +3,18 @@
     var path = Context.Request.Path.Value?.ToLowerInvariant() ?? "";
     bool IsActive(string href) => href == "/admin" ? path is "/admin" or "/admin/" or "/admin/index" : path.StartsWith(href.ToLowerInvariant());
 
-    // AW pages in scope (spec 0.2.6), plus the optional AW-15. Icon = key of the SVG paths below.
-    var menu = new (string Group, string Code, string Title, string Href, string Icon)[]
+    // Admin pages in scope (spec 0.2.6 AW-02…AW-18, plus the optional AW-15). Icon = key of the SVG paths below.
+    var menu = new (string Group, string Title, string Href, string Icon)[]
     {
-        ("Tổng quan", "AW-02", "Dashboard", "/admin", "grid"),
-        ("Người dùng", "AW-03", "Người dùng", "/admin/users", "users"),
-        ("Người dùng", "AW-04", "Duyệt đối tác (KYC)", "/admin/partners/verifications", "shield"),
-        ("Vận hành", "AW-06", "Bài đăng", "/admin/requests", "file"),
-        ("Vận hành", "AW-07", "Đơn hàng", "/admin/orders", "box"),
-        ("Vận hành", "AW-08", "Khiếu nại", "/admin/disputes", "alert"),
-        ("Tài chính", "AW-18", "Công nợ & trả nợ", "/admin/debts", "wallet"),
-        ("Cấu hình", "AW-11", "Danh mục dịch vụ", "/admin/catalog/categories", "layers"),
-        ("Cấu hình", "AW-15", "Tham số hệ thống", "/admin/settings", "sliders"),
+        ("Tổng quan", "Dashboard", "/admin", "grid"),
+        ("Người dùng", "Người dùng", "/admin/users", "users"),
+        ("Người dùng", "Duyệt đối tác (KYC)", "/admin/partners/verifications", "shield"),
+        ("Vận hành", "Bài đăng", "/admin/requests", "file"),
+        ("Vận hành", "Đơn hàng", "/admin/orders", "box"),
+        ("Vận hành", "Khiếu nại", "/admin/disputes", "alert"),
+        ("Tài chính", "Công nợ & trả nợ", "/admin/debts", "wallet"),
+        ("Cấu hình", "Danh mục dịch vụ", "/admin/catalog/categories", "layers"),
+        ("Cấu hình", "Tham số hệ thống", "/admin/settings", "sliders"),
     };
     var icons = new Dictionary<string, string>
     {
@@ -50,10 +50,9 @@
                 <p class="nav-group">@group.Key</p>
                 @foreach (var item in group)
                 {
-                    <a class="nav-link @(IsActive(item.Href) ? "active" : "")" href="@item.Href" title="@item.Code">
+                    <a class="nav-link @(IsActive(item.Href) ? "active" : "")" href="@item.Href">
                         <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">@Html.Raw(icons[item.Icon])</svg>
                         <span class="nav-title">@item.Title</span>
-                        <span class="nav-code">@item.Code</span>
                     </a>
                 }
             }

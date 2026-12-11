@@ -102,7 +102,7 @@ Ký hiệu: **[K]** điện thoại khách · **[Đ]** điện thoại đối t�
 | 18 | Đơn thứ hai: huỷ có phí | [K] đăng yêu cầu mới → [Đ] báo giá → [K] chọn → [Đ] xác nhận, *Bắt đầu di chuyển* → [K] *Huỷ đơn* → thấy **phí huỷ 20.000 đ trước khi xác nhận** → huỷ. [K] Tài khoản → Phí huỷ và giao dịch → thông tin chuyển khoản → khai báo đã chuyển. [A] AW-18 xác nhận | CS-20, 30, AW-18 |
 | 19 | Khiếu nại | [K] mở đơn ở cảnh 15 → *Khiếu nại* → chọn lý do, mô tả, ảnh → gửi → đơn "Đang khiếu nại", hiện hạn phản hồi. [A] AW-08 → mở khiếu nại → xử lý (chấp nhận hoặc bác bỏ) kèm ghi chú. [K][Đ] nhận kết quả | CS-33, 20, AW-08 |
 | 20 | Tin nhắn, thông báo, hỗ trợ | [K] tab Tin nhắn (có mã đơn, giá) → Thông báo (nhóm theo ngày, *Đọc hết*) → Trung tâm hỗ trợ (hotline, câu hỏi thường gặp). [Đ] Tin nhắn, Thông báo | CS-27, 28, 31, 34, PS-20, 28 |
-| 21 | Quyền riêng tư | [K] Cài đặt → mở *Chính sách bảo mật* (trang web) → *Rút lại đồng ý* (chỉ mở hộp xác nhận rồi bấm Huỷ) → *Xoá tài khoản*: dùng tài khoản mẫu `0901000003` để thấy bị từ chối kèm lý do, hoặc xoá thật một tài khoản phụ. [Đ] Hồ sơ đối tác → kỹ năng, khu vực, quyền riêng tư | CS-32, PS-23, 24 |
+| 21 | Quyền riêng tư | [K] Cài đặt → mở *Chính sách bảo mật* (trang web) → *Rút đồng ý xử lý dữ liệu cá nhân* (chỉ mở hộp xác nhận rồi bấm Huỷ) → *Xoá tài khoản*: dùng tài khoản mẫu `0901000003` để thấy bị từ chối kèm lý do, hoặc xoá thật một tài khoản phụ. [Đ] Hồ sơ đối tác → kỹ năng, khu vực, quyền riêng tư | CS-32, PS-23, 24 |
 | 22 ★ | Trang quản trị tổng quan | [A] Dashboard số liệu mới → AW-07 Đơn hàng → mở đơn cảnh 15 (tiền, ảnh, dòng thời gian) → AW-03 Người dùng (khoá/mở tài khoản) → AW-06 Bài đăng (ẩn bài vi phạm) → AW-11 Danh mục → AW-15 Tham số (phí huỷ, hoa hồng, hotline) | AW-02, 07, 03, 06, 11, 15 |
 
 ---

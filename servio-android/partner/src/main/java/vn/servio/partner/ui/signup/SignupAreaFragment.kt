@@ -113,7 +113,7 @@ class SignupAreaFragment : Fragment(R.layout.fragment_signup_area) {
                 Event.Saved -> if (manage) findNavController().navigateUp() else openSignupStep(R.id.ps05)
                 is Event.Error -> showMessage(event.message)
                 is Event.MoveTo -> mapView?.controller?.animateTo(GeoPoint(event.fix.latitude, event.fix.longitude))
-                Event.LocationUnavailable -> showMessage(getString(R.string.location_unavailable))
+                Event.LocationUnavailable -> showMessage(getString(if (deviceLocation.isEnabled) R.string.location_unavailable else R.string.location_off))
             }
         }
     }
