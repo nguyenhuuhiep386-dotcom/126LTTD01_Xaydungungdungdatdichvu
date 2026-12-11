@@ -164,6 +164,29 @@ public sealed class ReviewDisputeNotificationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task PartnerNoShowDispute_ShowsInTheAdminUrgentRail_OverduePastSla_GoneOnceDecided()
+    {
+        var (orderId, _) = await AcceptedOrderAsync();
+        var dispute = await _f.Disputes().CreateAsync(_partner.Id, AppFlavor.Partner, orderId,
+            new CreateDisputeRequest(DisputeReason.NoShow, "Đến nơi nhưng khách không có nhà, gọi không nghe", null), default);
+        async Task<Servio.Api.Pages.Admin.UrgentModel> RailAsync()
+        {
+            var rail = new Servio.Api.Pages.Admin.UrgentModel(_f.Ctx.Db, _f.Ctx.Clock);
+            await rail.OnGetAsync(default);
+            return rail;
+        }
+
+        var open = (await RailAsync()).Items.Single(i => i.Key == "d" + dispute.Id);
+        _f.Ctx.Clock.Advance(TimeSpan.FromHours(49));
+        var late = (await RailAsync()).Items[0];
+        await _f.Disputes().ResolveAsync(Admin, dispute.Id, upheld: false, "Đã gọi hai bên", default);
+
+        Assert.Equal(($"/admin/disputes/{dispute.Id}", false), (open.Href, open.Overdue));
+        Assert.Equal(("d" + dispute.Id, true), (late.Key, late.Overdue));
+        Assert.DoesNotContain((await RailAsync()).Items, i => i.Key == "d" + dispute.Id);
+    }
+
+    [Fact]
     public async Task Dispute_IsRefused_PastTheWindowAfterCompletion()
     {
         var (orderId, _) = await CompletedOrderAsync();

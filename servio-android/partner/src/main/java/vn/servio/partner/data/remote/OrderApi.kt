@@ -13,10 +13,12 @@ import vn.servio.partner.data.model.ArriveRequest
 import vn.servio.partner.data.model.ArriveResult
 import vn.servio.partner.data.model.CancelResult
 import vn.servio.partner.data.model.CompleteWorkRequest
+import vn.servio.partner.data.model.CreateDisputeRequest
 import vn.servio.partner.data.model.CreateExtraChargeRequest
 import vn.servio.partner.data.model.CustomerNoShowRequest
 import vn.servio.partner.data.model.ExtraCharge
 import vn.servio.partner.data.model.OrderDetail
+import vn.servio.partner.data.model.OrderDispute
 import vn.servio.partner.data.model.OrderStatusChanged
 import vn.servio.partner.data.model.OrderSummary
 import vn.servio.partner.data.model.PartnerCancelRequest
@@ -124,4 +126,12 @@ interface OrderApi {
         @Path("aid") assignmentId: String,
         @Body body: ReportUnpaidRequest,
     ): ApiResponse<kotlinx.serialization.json.JsonObject>
+
+    /** #147 this order's cases, newest first (both sides'). */
+    @GET("orders/{id}/disputes")
+    suspend fun disputes(@Path("id") id: String): ApiResponse<List<OrderDispute>>
+
+    /** #146 open a case; the order becomes DISPUTED until support closes it. */
+    @POST("orders/{id}/disputes")
+    suspend fun createDispute(@Path("id") id: String, @Body body: CreateDisputeRequest): ApiResponse<OrderDispute>
 }

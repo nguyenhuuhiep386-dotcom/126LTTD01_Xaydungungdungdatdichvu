@@ -67,6 +67,16 @@
                         android:layout_marginTop="@dimen/space_xs"
                         android:textAppearance="@style/TextAppearance.Servio.Caption"
                         tools:text="Quá hạn, đơn tự huỷ và khách có thể chọn người khác." />
+
+                    <TextView
+                        android:id="@+id/disputeNote"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_s"
+                        android:textAppearance="@style/TextAppearance.Servio.Body"
+                        android:visibility="gone"
+                        tools:text="Khiếu nại DS2612110002 đang chờ hỗ trợ, phản hồi trước 19:55 13/12."
+                        tools:visibility="visible" />
                 </LinearLayout>
 
                 <TextView

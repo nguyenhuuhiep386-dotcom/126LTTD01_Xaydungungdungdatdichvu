@@ -73,10 +73,40 @@
                 </form>
             </div>
         </header>
-        <main class="content">
-            @RenderBody()
-        </main>
+        <div class="page">
+            <main class="content">
+                @RenderBody()
+            </main>
+            <aside class="rail" id="urgent" aria-live="polite" aria-label="Việc cần xử lý gấp"></aside>
+        </div>
     </div>
 </div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script>
+    // "Cần xử lý gấp": the rail's HTML comes from /admin/urgent, refreshed every 30 s. An item not seen on the
+    // previous refresh pops a small toast (not on the first load, so opening a page stays quiet).
+    (() => {
+        const rail = document.getElementById("urgent"), toasts = document.getElementById("toasts");
+        let seen = null;
+        async function refresh() {
+            try {
+                const res = await fetch("/admin/urgent", { headers: { "Accept": "text/html" }, credentials: "same-origin" });
+                if (!res.ok || res.redirected) return;
+                rail.innerHTML = await res.text();
+                const items = [...rail.querySelectorAll("li[data-key]")];
+                if (seen) items.filter(li => !seen.has(li.dataset.key)).forEach(li => toast(li.querySelector("a")));
+                seen = new Set(items.map(li => li.dataset.key));
+            } catch { /* offline: keep what is shown */ }
+        }
+        function toast(link) {
+            const t = link.cloneNode(true);
+            t.className = "toast";
+            toasts.appendChild(t);
+            setTimeout(() => t.remove(), 8000);
+        }
+        refresh();
+        setInterval(refresh, 30000);
+    })();
+</script>
 </body>
 </html>

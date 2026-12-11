@@ -717,4 +717,5 @@
     <string name="order_detail_dispute_result_empty">đã xử lý</string>
     <string name="confirm_dispute_link">Có vấn đề? Gửi khiếu nại</string>
     <!-- endregion -->
+    <string name="dispute_reason_no_show">Đối tác không đến như đã hẹn</string>
 </resources>

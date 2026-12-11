@@ -15,6 +15,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import vn.servio.core.realtime.Realtime
+import vn.servio.core.ui.chat.ChatFragment
 import vn.servio.core.ui.MainHostActivity
 import vn.servio.partner.data.model.QuoteAcceptedEvent
 import vn.servio.partner.notifications.PartnerAlerts
@@ -37,20 +38,18 @@ class MainActivity : MainHostActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Once in the main tabs, keep /hubs/orders open: a picked quote must reach the partner on any tab.
-        navController.addOnDestinationChangedListener { _, destination, _ ->
+        navController.addOnDestinationChangedListener { _, destination, arguments ->
+            alerts.openConversationId =
+                if (destination.id == R.id.chat) arguments?.getString(ChatFragment.ARG_CONVERSATION_ID) else null
             if (destination.id !in topLevelDestinations || !tokenStore.hasSession) return@addOnDestinationChangedListener
             realtime.orders.start()
             startAlerts()
-            lifecycleScope.launch { alerts.refresh() } // back from PS-28 or an order: read state changed
+            lifecycleScope.launch { alerts.refresh() } // back from PS-28, a chat or an order: read state changed
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                alerts.unread.collect { count ->
-                    bottomNav.getOrCreateBadge(R.id.ps21).apply {
-                        isVisible = count > 0
-                        number = count
-                    }
-                }
+                launch { alerts.unread.collect { badge(R.id.ps21, it) } }
+                alerts.chatUnread.collect { badge(R.id.ps20, it) }
             }
         }
         openNotificationsIfAsked(intent)
@@ -73,6 +72,13 @@ class MainActivity : MainHostActivity() {
         }
     }
 
+    private fun badge(tab: Int, count: Int) {
+        bottomNav.getOrCreateBadge(tab).apply {
+            isVisible = count > 0
+            number = count
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         openNotificationsIfAsked(intent)
@@ -89,15 +95,24 @@ class MainActivity : MainHostActivity() {
         alertsJob = lifecycleScope.launch { alerts.listen() }
     }
 
-    /** A tap on one of [PartnerAlerts]' notifications. */
+    /** A tap on one of [PartnerAlerts]' notifications: the inbox (PS-28) or the customer's chat. */
     private fun openNotificationsIfAsked(intent: Intent?) {
-        if (intent?.getBooleanExtra(EXTRA_OPEN_NOTIFICATIONS, false) != true || !tokenStore.hasSession) return
+        if (intent == null || !tokenStore.hasSession) return
+        intent.getStringExtra(EXTRA_OPEN_CHAT)?.let { conversationId ->
+            intent.removeExtra(EXTRA_OPEN_CHAT)
+            if (alerts.openConversationId != conversationId) {
+                navController.navigate(R.id.chat, bundleOf(ChatFragment.ARG_CONVERSATION_ID to conversationId))
+            }
+            return
+        }
+        if (!intent.getBooleanExtra(EXTRA_OPEN_NOTIFICATIONS, false)) return
         intent.removeExtra(EXTRA_OPEN_NOTIFICATIONS)
         if (navController.currentDestination?.id != R.id.ps28) navController.navigate(R.id.ps28)
     }
 
     companion object {
         const val EXTRA_OPEN_NOTIFICATIONS = "open_notifications"
+        const val EXTRA_OPEN_CHAT = "open_chat"
         private const val EVENT_QUOTE_ACCEPTED = "QuoteAccepted"
     }
 }

@@ -3,8 +3,12 @@ package vn.servio.partner.ui.order
 import android.Manifest
 import android.os.Build
 import android.os.Bundle
+import android.view.Gravity
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.RadioGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
@@ -13,6 +17,7 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.radiobutton.MaterialRadioButton
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
@@ -38,6 +43,7 @@ import vn.servio.partner.tracking.LocationTrackingService
 import vn.servio.partner.ui.common.LoadStatus
 import vn.servio.partner.ui.common.Texts
 import vn.servio.partner.ui.common.withConsent
+import vn.servio.partner.ui.order.OrderDetailViewModel.DisputeChoice
 import vn.servio.partner.ui.order.OrderDetailViewModel.Event
 import java.time.Duration
 import java.time.ZonedDateTime
@@ -86,6 +92,7 @@ class OrderDetailFragment : Fragment(R.layout.fragment_order_detail) {
                     LocationTrackingService.start(requireContext(), viewModel.orderId, event.assignmentId)
                     openNavigation()
                 }
+                Event.DisputeSent -> Snackbar.make(view, R.string.dispute_sent, Snackbar.LENGTH_LONG).show()
                 Event.Rejected -> {
                     Snackbar.make(view, R.string.order_rejected, Snackbar.LENGTH_LONG).show()
                     findNavController().navigateUp()
@@ -106,7 +113,8 @@ class OrderDetailFragment : Fragment(R.layout.fragment_order_detail) {
     private fun bind(binding: FragmentOrderDetailBinding, content: OrderDetailViewModel.Content) {
         val order = content.order
         val assignment = order.assignment
-        val status = assignment?.status ?: order.status
+        // A case freezes the whole order (DISPUTED) while the assignment keeps its own step: show the freeze.
+        val status = if (order.status == OrderStatus.DISPUTED) OrderStatus.DISPUTED else assignment?.status ?: order.status
         val context = requireContext()
         binding.toolbar.title = getString(R.string.order_code, order.code)
 
@@ -145,6 +153,74 @@ class OrderDetailFragment : Fragment(R.layout.fragment_order_detail) {
         binding.trackingNote.isVisible = status == OrderStatus.ACCEPTED || status == OrderStatus.ON_THE_WAY
         bindState(binding, order, status)
         bindActions(binding, order, status)
+        bindDispute(binding, content, status)
+    }
+
+    /** "Khiếu nại" in the toolbar while a case can be opened; the state card says how an open or closed case stands. */
+    private fun bindDispute(binding: FragmentOrderDetailBinding, content: OrderDetailViewModel.Content, status: OrderStatus) {
+        val open = content.disputes.firstOrNull { it.isOpen }
+        val closed = content.disputes.firstOrNull { !it.isOpen && it.status.isNotEmpty() }
+        binding.disputeNote.text = when {
+            open != null -> getString(R.string.dispute_open_note, open.code, open.slaDueAt?.let(Texts::dateTime).orEmpty())
+            closed != null -> getString(
+                R.string.dispute_result_note, closed.code,
+                closed.resolutionNote?.takeIf { it.isNotBlank() } ?: getString(R.string.dispute_result_done),
+            )
+            else -> ""
+        }
+        binding.disputeNote.isVisible = binding.disputeNote.text.isNotEmpty()
+        binding.toolbar.menu.clear()
+        if (open == null && status in DISPUTABLE) {
+            binding.toolbar.menu.add(R.string.dispute_action).apply {
+                setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+                setOnMenuItemClickListener { askDispute(status); true }
+            }
+        }
+    }
+
+    /** Reason (the "khách chưa trả" one only once the work is reported done) and a 10+ character description. */
+    private fun askDispute(status: OrderStatus) {
+        val context = requireContext()
+        val pad = resources.getDimensionPixelSize(vn.servio.core.R.dimen.screen_padding)
+        val group = RadioGroup(context)
+        DisputeChoice.entries.filter { it != DisputeChoice.UNPAID || status in UNPAID_REPORTABLE }.forEachIndexed { index, choice ->
+            group.addView(MaterialRadioButton(context).apply {
+                id = View.generateViewId()
+                tag = choice
+                isChecked = index == 0
+                setText(
+                    when (choice) {
+                        DisputeChoice.UNPAID -> R.string.dispute_reason_unpaid
+                        DisputeChoice.NO_SHOW -> R.string.dispute_reason_no_show
+                        DisputeChoice.BEHAVIOR -> R.string.dispute_reason_behavior
+                        DisputeChoice.OTHER -> R.string.dispute_reason_other
+                    },
+                )
+            })
+        }
+        val layout = TextInputLayout(context).apply { hint = getString(R.string.dispute_hint) }
+        val input = TextInputEditText(layout.context).apply { minLines = 3; gravity = Gravity.TOP or Gravity.START }
+        layout.addView(input)
+        val body = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad / 2, pad, 0)
+            addView(group)
+            addView(layout)
+        }
+        MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.dispute_title)
+            .setView(body)
+            .setNegativeButton(R.string.action_close, null)
+            .setPositiveButton(R.string.dispute_send) { _, _ ->
+                val text = input.text?.toString()?.trim().orEmpty()
+                val choice = group.findViewById<View>(group.checkedRadioButtonId)?.tag as? DisputeChoice
+                when {
+                    choice == null -> Unit
+                    text.length >= MIN_DISPUTE -> viewModel.openDispute(choice, text)
+                    else -> view?.let { Snackbar.make(it, R.string.dispute_too_short, Snackbar.LENGTH_LONG).show() }
+                }
+            }
+            .show()
     }
 
     /** Top card: countdown while PENDING, otherwise the current status. */
@@ -297,5 +373,15 @@ class OrderDetailFragment : Fragment(R.layout.fragment_order_detail) {
     companion object {
         const val ARG_ORDER_ID = "orderId"
         private const val MIN_REASON = 3
+        private const val MIN_DISPUTE = 10
+
+        /** #146 accepts these assignment statuses (the server also checks the window after completion). */
+        private val DISPUTABLE = setOf(
+            OrderStatus.ACCEPTED, OrderStatus.ON_THE_WAY, OrderStatus.ARRIVED, OrderStatus.IN_PROGRESS,
+            OrderStatus.COMPLETED_BY_PARTNER, OrderStatus.COMPLETED,
+        )
+
+        /** #177 "khách chưa trả" exists from the moment the work is reported done. */
+        private val UNPAID_REPORTABLE = setOf(OrderStatus.COMPLETED_BY_PARTNER, OrderStatus.COMPLETED)
     }
 }
