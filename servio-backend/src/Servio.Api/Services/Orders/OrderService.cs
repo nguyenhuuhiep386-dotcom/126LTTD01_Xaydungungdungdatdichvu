@@ -253,10 +253,13 @@ public sealed class OrderService(
     private static List<string> Images(OrderAssignment a, OrderImageType type) =>
         a.OrderImages.Where(i => i.Type == (byte)type).OrderBy(i => i.CreatedAt).Select(i => i.Url).ToList();
 
-    /// <summary>The order already made from this request: same quote → that order (retry), another quote → 409.</summary>
+    /// <summary>
+    /// The live order already made from this request: same quote → that order (retry), another quote → 409. Cancelled
+    /// orders do not count: the post reopened after the partner cancelled and may get a new order.
+    /// </summary>
     private async Task<OrderDetailDto?> ExistingOrderAsync(Guid userId, Guid requestId, Guid quoteId, CancellationToken ct)
     {
-        var existing = await db.Orders.AsNoTracking().Where(o => o.ServiceRequestId == requestId)
+        var existing = await db.Orders.AsNoTracking().Where(o => o.ServiceRequestId == requestId && o.Status != (byte)OrderStatus.Cancelled)
             .Select(o => new { o.Id, QuoteId = o.OrderAssignments.Select(a => a.QuoteId).FirstOrDefault() })
             .FirstOrDefaultAsync(ct);
         if (existing is null)

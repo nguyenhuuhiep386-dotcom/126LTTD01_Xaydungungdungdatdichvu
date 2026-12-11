@@ -86,6 +86,8 @@ public sealed class FeedService(ServioDbContext db, SystemConfigService configs,
                     r.Status == (byte)ServiceRequestStatus.Open && r.ExpiresAt > now
                     && skillCategories.Contains(r.ServiceCategoryId)
                     && r.Customer.UserId != userId
+                    // A post that reopened after this partner backed out of its order is not offered to them again.
+                    && !r.Orders.Any(o => o.OrderAssignments.Any(a => a.PartnerProfileId == partner.Profile.Id && a.Status == (byte)OrderStatus.Cancelled))
                     && r.Latitude >= box.MinLat && r.Latitude <= box.MaxLat
                     && r.Longitude >= box.MinLng && r.Longitude <= box.MaxLng)
                     .OrderByDescending(r => r.CreatedAt).ThenBy(r => r.Id), // newest first if more than CandidateLimit match
@@ -171,6 +173,7 @@ public sealed class FeedService(ServioDbContext db, SystemConfigService configs,
             .Where(p => p.VerificationStatus == (byte)PartnerVerificationStatus.Approved
                         && p.User.Status == (byte)UserStatus.Active
                         && p.UserId != row.CustomerUserId
+                        && !p.OrderAssignments.Any(a => a.Order.ServiceRequestId == requestId && a.Status == (byte)OrderStatus.Cancelled)
                         && p.IsOnline && p.LastHeartbeatAt >= onlineSince
                         && p.CurrentLatitude >= box.MinLat && p.CurrentLatitude <= box.MaxLat
                         && p.CurrentLongitude >= box.MinLng && p.CurrentLongitude <= box.MaxLng

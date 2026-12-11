@@ -70,7 +70,10 @@ public sealed class CancellationService(
         return Result(order, charges);
     }
 
-    /// <summary>#152 ACCEPTED/ON_THE_WAY/ARRIVED → CANCELLED by the partner, no fee for the customer (TrustScore is P1).</summary>
+    /// <summary>
+    /// #152 ACCEPTED/ON_THE_WAY/ARRIVED → CANCELLED by the partner, no fee for the customer. The post reopens for another
+    /// quote and the partner is locked out of new work for a while (<see cref="PartnerCancelLock"/>).
+    /// </summary>
     public async Task<OrderStatusChangedDto> PartnerCancelAsync(Guid userId, Guid orderId, Guid assignmentId, PartnerCancelRequest input, CancellationToken ct)
     {
         var reason = input.Reason.Trim();
@@ -87,8 +90,10 @@ public sealed class CancellationService(
                     "Đã bắt đầu làm việc thì không tự huỷ được, hãy liên hệ hỗ trợ");
         }
         var change = await workflow.MoveAsync(order, assignment, OrderStatus.Cancelled, ActorType.Partner, userId, reason, ct);
+        var reopened = await workflow.ReopenRequestAsync(order, ct);
         await db.SaveChangesAsync(ct);
-        await workflow.PublishAsync(order, assignment, change, $"Đối tác đã huỷ đơn: {reason}", ct);
+        await workflow.PublishAsync(order, assignment, change, $"Đối tác đã huỷ đơn: {reason}.{OrderWorkflow.ReopenedNote(reopened)}", ct);
+        if (reopened) await workflow.AnnounceReopenedAsync(order.ServiceRequestId, ct);
         return change;
     }
 

@@ -114,6 +114,7 @@ public sealed class ReviewDisputeNotificationTests : IAsyncLifetime
         var early = await Assert.ThrowsAsync<ApiException>(() => _f.Reviews().CreateAsync(_f.Customer.Id, AppFlavor.Customer, openId,
             new CreateReviewRequest(openAid, 5, null, null, null, null, null, null), default));
         await _f.Cancellation().PartnerCancelAsync(_partner.Id, openId, openAid, new PartnerCancelRequest("Bận việc gia đình"), default);
+        _f.Ctx.Clock.Advance(TimeSpan.FromMinutes(5)); // past the cancel lock
         var (orderId, aid) = await CompletedOrderAsync();
         _f.Ctx.Clock.Advance(TimeSpan.FromDays(5) + TimeSpan.FromMinutes(1));
 

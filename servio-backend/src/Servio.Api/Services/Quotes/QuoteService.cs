@@ -4,6 +4,7 @@ using Servio.Api.Data;
 using Servio.Api.Data.Entities;
 using Servio.Api.Hubs;
 using Servio.Api.Services.Feed;
+using Servio.Api.Services.Orders;
 using Servio.Api.Services.Notifications;
 using Servio.Api.Services.Requests;
 using Servio.Api.Services.Users;
@@ -49,6 +50,12 @@ public sealed class QuoteService(
         var distance = FeedService.Evaluate(partner, row)
                        ?? throw new ApiException(StatusCodes.Status403Forbidden, ErrorCodes.PartnerNotEligible,
                            "Bạn không đủ điều kiện báo giá bài này (kỹ năng, khoảng cách hoặc yêu cầu của khách)");
+        // The post reopened after this partner backed out of its order: no second try (the feed hides it from them too).
+        if (await db.OrderAssignments.AnyAsync(a => a.Order.ServiceRequestId == requestId && a.PartnerProfileId == partner.Profile.Id
+                                                    && a.Status == (byte)OrderStatus.Cancelled, ct))
+        {
+            throw new ApiException(StatusCodes.Status409Conflict, ErrorCodes.QuoteAfterCancel, "Bạn đã huỷ đơn của bài đăng này nên không thể báo giá lại");
+        }
         if (row.HasQuoted)
         {
             throw new ApiException(StatusCodes.Status409Conflict, ErrorCodes.QuoteAlreadyExists, "Bạn đã báo giá cho bài này");
@@ -228,6 +235,7 @@ public sealed class QuoteService(
             throw new ApiException(StatusCodes.Status422UnprocessableEntity, ErrorCodes.OutstandingDebt,
                 $"Nợ hoa hồng vượt {Money.Vnd(maxDebt)}, hãy thanh toán để tiếp tục nhận việc");
         }
+        await PartnerCancelLock.EnsureNotLockedAsync(db, configs, partner.Profile.Id, clock.GetUtcNow(), ct);
     }
 
     /// <summary>availableFrom must be inside the post window: NOW = [now, end], SCHEDULED = [start, end].</summary>

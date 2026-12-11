@@ -396,9 +396,10 @@ CREATE TABLE dbo.Orders (
     CreatedAt              datetimeoffset   NOT NULL CONSTRAINT DF_Orders_CreatedAt DEFAULT SYSUTCDATETIME(),
     UpdatedAt              datetimeoffset   NOT NULL CONSTRAINT DF_Orders_UpdatedAt DEFAULT SYSUTCDATETIME(),
     RowVersion             rowversion       NOT NULL,
-    CONSTRAINT UQ_Orders_Code UNIQUE (Code),
-    CONSTRAINT UQ_Orders_ServiceRequestId UNIQUE (ServiceRequestId)
+    CONSTRAINT UQ_Orders_Code UNIQUE (Code)
 );
+-- One live order per post: when the partner cancels, the post reopens and the customer picks another quote (new order).
+CREATE UNIQUE INDEX UX_Orders_ServiceRequestId_Live ON dbo.Orders (ServiceRequestId) WHERE Status <> 9;
 CREATE INDEX IX_Orders_Customer_Status ON dbo.Orders (CustomerId, Status);
 CREATE INDEX IX_Orders_Status_CreatedAt ON dbo.Orders (Status, CreatedAt DESC);
 

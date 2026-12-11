@@ -82,6 +82,8 @@ INSERT INTO @Configs VALUES
  ('partner.heartbeat_seconds',                  N'30',     'int',     'MATCHING',  N'Chu kỳ heartbeat của app đối tác'),
  ('partner.offline_timeout_minutes',            N'10',     'int',     'MATCHING',  N'Mất heartbeat quá N phút coi là offline'),
  ('partner.max_commission_debt',                N'200000', 'decimal', 'PAYMENT',   N'Nợ hoa hồng vượt mức này bị chặn nhận việc'),
+ ('partner.cancel_lock_minutes',                N'5',      'int',     'ORDER',     N'Đối tác huỷ đơn sau khi nhận bị khoá nhận việc N phút, nhân đôi mỗi lần huỷ tiếp'),
+ ('partner.cancel_lock_window_days',            N'7',      'int',     'ORDER',     N'Đếm số lần huỷ sau khi nhận trong N ngày gần nhất'),
  ('quote.max_pending_per_partner',              N'5',      'int',     'MATCHING',  N'Số báo giá PENDING tối đa của một đối tác'),
  ('post.expire_hours',                          N'24',     'int',     'ORDER',     N'Bài đăng hết hạn sau N giờ'),
  ('review.window_days',                         N'5',      'int',     'ORDER',     N'Hạn gửi đánh giá sau CompletedAt'),

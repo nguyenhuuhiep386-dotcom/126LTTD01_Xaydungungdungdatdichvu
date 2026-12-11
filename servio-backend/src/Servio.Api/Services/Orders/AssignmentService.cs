@@ -30,6 +30,7 @@ public sealed class AssignmentService(
             throw new ApiException(StatusCodes.Status409Conflict, ErrorCodes.InvalidStatusTransition, "Đã quá hạn xác nhận đơn");
         }
         await EnsureDebtWithinLimitAsync(userId, ct);
+        await PartnerCancelLock.EnsureNotLockedAsync(db, configs, assignment.PartnerProfileId, clock.GetUtcNow(), ct);
 
         var change = await workflow.MoveAsync(order, assignment, OrderStatus.Accepted, ActorType.Partner, userId, null, ct);
         await db.SaveChangesAsync(ct);
@@ -38,8 +39,8 @@ public sealed class AssignmentService(
     }
 
     /// <summary>
-    /// #66 PENDING → CANCELLED by the partner, free of charge. The order is cancelled with it (one partner per order);
-    /// the post stays MATCHED (2.5.1), the customer posts again to find someone else.
+    /// #66 PENDING → CANCELLED by the partner, free of charge. The order is cancelled with it (one partner per order)
+    /// and the post reopens so the customer picks another quote (<see cref="OrderWorkflow.ReopenRequestAsync"/>).
     /// Cancelling after ACCEPTED is #152 (CancellationService).
     /// </summary>
     public async Task RejectAsync(Guid userId, Guid orderId, Guid assignmentId, RejectAssignmentRequest input, CancellationToken ct)
@@ -53,8 +54,10 @@ public sealed class AssignmentService(
         }
 
         var change = await workflow.MoveAsync(order, assignment, OrderStatus.Cancelled, ActorType.Partner, userId, reason, ct);
+        var reopened = await workflow.ReopenRequestAsync(order, ct);
         await db.SaveChangesAsync(ct);
-        await workflow.PublishAsync(order, assignment, change, $"Đối tác đã từ chối đơn: {reason}", ct);
+        await workflow.PublishAsync(order, assignment, change, $"Đối tác đã từ chối đơn: {reason}.{OrderWorkflow.ReopenedNote(reopened)}", ct);
+        if (reopened) await workflow.AnnounceReopenedAsync(order.ServiceRequestId, ct);
     }
 
     /// <summary>#69 ARRIVED → IN_PROGRESS with at least one BEFORE photo (F-ORD-08).</summary>
@@ -119,6 +122,7 @@ public sealed class AssignmentService(
                 continue;
             }
             var change = await workflow.MoveAsync(order, assignment, OrderStatus.Cancelled, ActorType.System, null, TimeoutReason, ct);
+            var reopened = await workflow.ReopenRequestAsync(order, ct);
             try
             {
                 await db.SaveChangesAsync(ct);
@@ -135,7 +139,9 @@ public sealed class AssignmentService(
                 db.ChangeTracker.Clear();
                 continue;
             }
-            await workflow.PublishAsync(order, assignment, change, "Đơn đã tự huỷ vì đối tác không xác nhận trong thời hạn.", ct);
+            await workflow.PublishAsync(order, assignment, change,
+                $"Đơn đã tự huỷ vì đối tác không xác nhận trong thời hạn.{OrderWorkflow.ReopenedNote(reopened)}", ct);
+            if (reopened) await workflow.AnnounceReopenedAsync(order.ServiceRequestId, ct);
             expired++;
         }
         return expired;

@@ -321,7 +321,7 @@ public partial class ServioDbContext : DbContext
 
             entity.HasIndex(e => e.Code, "UQ_Orders_Code").IsUnique();
 
-            entity.HasIndex(e => e.ServiceRequestId, "UQ_Orders_ServiceRequestId").IsUnique();
+            entity.HasIndex(e => e.ServiceRequestId, "UX_Orders_ServiceRequestId_Live").IsUnique().HasFilter("([Status]<>(9))");
 
             entity.Property(e => e.Id).ValueGeneratedNever();
             entity.Property(e => e.CancelReason).HasMaxLength(500);
@@ -352,8 +352,8 @@ public partial class ServioDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Orders_ServiceCategories");
 
-            entity.HasOne(d => d.ServiceRequest).WithOne(p => p.Order)
-                .HasForeignKey<Order>(d => d.ServiceRequestId)
+            entity.HasOne(d => d.ServiceRequest).WithMany(p => p.Orders)
+                .HasForeignKey(d => d.ServiceRequestId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Orders_ServiceRequests");
         });
