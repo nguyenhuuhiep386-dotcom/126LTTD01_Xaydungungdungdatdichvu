@@ -44,8 +44,9 @@ class DeviceLocation @Inject constructor(
         get() = context.getSystemService<LocationManager>()?.let(LocationManagerCompat::isLocationEnabled) == true
 
     /**
-     * A fresh fix when [maxAgeMillis] allows none of the last-known ones; null when there is no permission,
-     * location is off, or nothing arrives within [timeoutMillis].
+     * A last-known fix younger than [maxAgeMillis], else the first fresh fix within [timeoutMillis], else the newest
+     * last-known fix up to [STALE_FALLBACK_MILLIS] old (the server checks the age where it matters, e.g. arrival).
+     * Null when there is no permission, location is off, or none of these exists.
      */
     @SuppressLint("MissingPermission")
     suspend fun current(maxAgeMillis: Long = 60_000, timeoutMillis: Long = 15_000): Fix? {
@@ -56,16 +57,14 @@ class DeviceLocation @Inject constructor(
         if (providers.isEmpty()) return null
 
         val now = System.currentTimeMillis()
-        val recent = providers
-            .mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
-            .filter { now - it.time <= maxAgeMillis }
-            .minByOrNull { it.accuracy }
-        if (recent != null) return recent.toFix()
+        val lastKnown = providers.mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
+        lastKnown.filter { now - it.time <= maxAgeMillis }.minByOrNull { it.accuracy }?.let { return it.toFix() }
 
         // Ask every enabled provider at once and keep the first answer: GPS alone rarely gets a fix indoors
         // within the timeout, while fused/network answer in a second or two.
         val candidates = providers.filter { it != LocationManager.GPS_PROVIDER || hasFinePermission() }.ifEmpty { providers }
-        return withTimeoutOrNull(timeoutMillis) { firstFix(manager, candidates) }
+        withTimeoutOrNull(timeoutMillis) { firstFix(manager, candidates) }?.let { return it }
+        return lastKnown.filter { now - it.time <= STALE_FALLBACK_MILLIS }.maxByOrNull { it.time }?.toFix()
     }
 
     @SuppressLint("MissingPermission")
@@ -97,6 +96,9 @@ class DeviceLocation @Inject constructor(
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
     companion object {
+        /** How old a last-known fix may be when no fresh one arrives in time. */
+        const val STALE_FALLBACK_MILLIS = 30 * 60_000L
+
         val PERMISSIONS = arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
 
         fun Location.toFix() = Fix(

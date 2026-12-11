@@ -97,6 +97,12 @@ public sealed class UserService(ServioDbContext db, FileService files, TimeProvi
         {
             throw new ApiException(StatusCodes.Status400BadRequest, ErrorCodes.ValidationError, "Giá trị không hợp lệ", "gender");
         }
+        // A birthday cannot be in the future (Vietnam time) or before 1900.
+        if (request.DateOfBirth is { } birthday &&
+            (birthday > DateOnly.FromDateTime(clock.GetUtcNow().ToOffset(TimeSpan.FromHours(7)).DateTime) || birthday.Year < 1900))
+        {
+            throw new ApiException(StatusCodes.Status400BadRequest, ErrorCodes.ValidationError, "Ngày sinh không hợp lệ", "dateOfBirth");
+        }
 
         // Avatar must be an AVATAR file this user uploaded through POST /files. Never trust arbitrary URLs.
         if (request.AvatarUrl is not null)

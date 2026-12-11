@@ -82,4 +82,4 @@ public sealed record MessageAck(Guid ClientMessageId, Guid MessageId, DateTimeOf
 /// <summary>Server → both members after MarkRead / #59.</summary>
 public sealed record MessageRead(Guid ConversationId, Guid UserId, Guid LastReadMessageId);
 
-public sealed record UnreadCountDto(int Total);
+public sealed record ChatUnreadCountDto(int Total);
