@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Servio.Api.Common;
 using Servio.Api.Data.Entities;
 using Servio.Api.Hubs;
+using Servio.Api.Services.Feed;
 using Servio.Api.Services.Orders;
 using Servio.Api.Services.Quotes;
 
@@ -238,7 +239,7 @@ public sealed class OrderServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Reject_CancelsTheOrder_FreezesTheChat_AndKeepsThePostMatched()
+    public async Task Reject_CancelsTheOrder_FreezesTheChat_AndReopensThePost()
     {
         var order = await OrderAsync();
         var aid = order.Assignments[0].Id;
@@ -252,9 +253,60 @@ public sealed class OrderServiceTests : IAsyncLifetime
         Assert.Equal("Bận việc đột xuất", detail.CancelReason);
         Assert.Equal(ErrorCodes.InvalidStatusTransition, acceptLater.Code);
         Assert.Equal((byte)ConversationStatus.ReadOnly, (await _f.Ctx.Db.Conversations.AsNoTracking().SingleAsync(c => c.Id == order.ConversationId)).Status);
-        Assert.Equal((byte)ServiceRequestStatus.Matched, (await _f.Ctx.Db.ServiceRequests.AsNoTracking().SingleAsync(r => r.Id == order.ServiceRequestId)).Status);
+        Assert.Equal((byte)ServiceRequestStatus.Open, (await _f.Ctx.Db.ServiceRequests.AsNoTracking().SingleAsync(r => r.Id == order.ServiceRequestId)).Status);
         var changed = Assert.Single(_f.Notifier.OrderEvents, e => e.Event == RealtimeEvents.OrderStatusChanged);
         Assert.Equal(OrderStatus.Cancelled, ((OrderStatusChangedDto)changed.Payload).Status);
+    }
+
+    [Fact]
+    public async Task PartnerCancelAfterAccepting_ReopensThePost_ForAnotherQuote_AndLocksThePartner()
+    {
+        var other = await _f.AddPartnerAsync();
+        var (requestId, quote) = await PostAndQuoteAsync(_partner);
+        var second = await _f.Quotes().SubmitAsync(other.Id, requestId, new SubmitQuoteRequest(500_000, 60, Now.AddMinutes(40), null, 1), default);
+        var first = await _f.Orders().AcceptQuoteAsync(_f.Customer.Id, requestId, await AcceptBodyAsync(quote.Id), default);
+        var aid = first.Assignments[0].Id;
+        await _f.Assignments().AcceptAsync(_partner.Id, first.Id, aid, default);
+
+        await _f.Cancellation().PartnerCancelAsync(_partner.Id, first.Id, aid, new PartnerCancelRequest("Xe hỏng giữa đường"), default);
+
+        var db = _f.Ctx.Db;
+        Assert.Equal((byte)ServiceRequestStatus.Open, (await db.ServiceRequests.AsNoTracking().SingleAsync(r => r.Id == requestId)).Status);
+        Assert.Equal((byte)QuoteStatus.Withdrawn, (await db.Quotes.AsNoTracking().SingleAsync(q => q.Id == quote.Id)).Status);
+        Assert.Equal((byte)QuoteStatus.Pending, (await db.Quotes.AsNoTracking().SingleAsync(q => q.Id == second.Id)).Status);
+        Assert.Equal((byte)ConversationStatus.Active,
+            (await db.Conversations.AsNoTracking().SingleAsync(c => c.ServiceRequestId == requestId && c.PartnerProfile.UserId == other.Id)).Status);
+        Assert.Contains(await db.Notifications.AsNoTracking().Where(n => n.UserId == _f.Customer.Id).Select(n => n.Body).ToListAsync(),
+            b => b.Contains("đã mở lại"));
+        // The post goes to the other online partners again, never back to the one who cancelled.
+        Assert.Equal(2, _f.Notifier.NewPosts.Count(p => p.PartnerUserId == other.Id && p.Item.RequestId == requestId));
+        Assert.Single(_f.Notifier.NewPosts, p => p.PartnerUserId == _partner.Id && p.Item.RequestId == requestId);
+        Assert.DoesNotContain((await _f.Feed().GetFeedAsync(_partner.Id, null, null, FeedSort.Distance, 1, 20, default)).Items, i => i.RequestId == requestId);
+
+        // Locked 5 minutes for new work; after that still no second quote on this post.
+        var locked = await Assert.ThrowsAsync<ApiException>(() => _f.Quotes().SubmitAsync(_partner.Id, requestId,
+            new SubmitQuoteRequest(400_000, 60, Now.AddMinutes(30), null, 1), default));
+        _f.Ctx.Clock.Advance(TimeSpan.FromMinutes(5));
+        var again = await Assert.ThrowsAsync<ApiException>(() => _f.Quotes().SubmitAsync(_partner.Id, requestId,
+            new SubmitQuoteRequest(400_000, 60, Now.AddMinutes(30), null, 1), default));
+        Assert.Equal(ErrorCodes.PartnerCancelLocked, locked.Code);
+        Assert.Equal(ErrorCodes.QuoteAfterCancel, again.Code);
+
+        // The customer picks the other quote: a new live order on the same post.
+        var next = await _f.Orders().AcceptQuoteAsync(_f.Customer.Id, requestId, await AcceptBodyAsync(second.Id), default);
+        Assert.NotEqual(first.Id, next.Id);
+        Assert.Equal(OrderStatus.Pending, next.Status);
+        Assert.Equal((byte)ServiceRequestStatus.Matched, (await db.ServiceRequests.AsNoTracking().SingleAsync(r => r.Id == requestId)).Status);
+    }
+
+    [Fact]
+    public void CancelLock_DoublesWithEachCancelAfterAccepting()
+    {
+        var t = new DateTimeOffset(2026, 12, 12, 8, 0, 0, TimeSpan.Zero);
+        Assert.Null(PartnerCancelLock.Until([], 5));
+        Assert.Equal(t.AddMinutes(5), PartnerCancelLock.Until([t], 5));
+        Assert.Equal(t.AddMinutes(10), PartnerCancelLock.Until([t.AddHours(-1), t], 5));
+        Assert.Equal(t.AddMinutes(20), PartnerCancelLock.Until([t.AddHours(-2), t, t.AddHours(-1)], 5));
     }
 
     [Fact]

@@ -5,6 +5,7 @@ using Servio.Api.Data;
 using Servio.Api.Data.Entities;
 using Servio.Api.Hubs;
 using Servio.Api.Services.Chat;
+using Servio.Api.Services.Feed;
 using Servio.Api.Services.Notifications;
 
 namespace Servio.Api.Services.Orders;
@@ -16,6 +17,7 @@ namespace Servio.Api.Services.Orders;
 public sealed class OrderWorkflow(
     ServioDbContext db,
     ChatService chat,
+    FeedService feed,
     IRealtimeNotifier notifier,
     NotificationService notifications,
     SystemConfigService configs,
@@ -163,6 +165,68 @@ public sealed class OrderWorkflow(
             logger.LogWarning(e, "System message for request {RequestId} failed", serviceRequestId);
         }
     }
+
+    /// <summary>
+    /// The partner backed out (#66 reject, #152 cancel after accepting, acceptance timeout): the order is dead but the job
+    /// is not, so the post goes back to OPEN and the customer picks another quote (a new order; only one live order per
+    /// post). The quotes this match rejected come back with their chats. The partner's own quote is withdrawn, so they
+    /// cannot quote this post again (one quote per partner and revision) and the feed hides it from them. A SCHEDULED post
+    /// gets its quoting time back; a NOW post past its 2-hour window is left to the expiry job. Caller saves.
+    /// </summary>
+    public async Task<bool> ReopenRequestAsync(Order order, CancellationToken ct)
+    {
+        var request = await db.ServiceRequests.FirstAsync(r => r.Id == order.ServiceRequestId, ct);
+        if (order.Status != (byte)OrderStatus.Cancelled || request.Status != (byte)ServiceRequestStatus.Matched)
+        {
+            return false;
+        }
+        var now = clock.GetUtcNow();
+        var gone = order.OrderAssignments.Select(a => a.PartnerProfileId).ToHashSet();
+        var quotes = await db.Quotes.Where(q => q.ServiceRequestId == request.Id && q.RequestRevision == request.Revision
+                                                && (q.Status == (byte)QuoteStatus.Accepted || q.Status == (byte)QuoteStatus.Rejected))
+            .ToListAsync(ct);
+        foreach (var q in quotes)
+        {
+            q.Status = (byte)(gone.Contains(q.PartnerProfileId) ? QuoteStatus.Withdrawn : QuoteStatus.Pending);
+            q.RespondedAt = gone.Contains(q.PartnerProfileId) ? now : null;
+            q.UpdatedAt = now;
+        }
+        var back = quotes.Where(q => q.Status == (byte)QuoteStatus.Pending).Select(q => q.PartnerProfileId).ToHashSet();
+        var chats = await db.Conversations.Where(c => c.ServiceRequestId == request.Id && c.OrderId == null
+                                                      && c.Status == (byte)ConversationStatus.ReadOnly).ToListAsync(ct);
+        foreach (var c in chats.Where(c => back.Contains(c.PartnerProfileId)))
+        {
+            c.Status = (byte)ConversationStatus.Active;
+            c.UpdatedAt = now;
+        }
+        if (request.ScheduleType == (byte)ScheduleType.Scheduled && request.ScheduledStartAt is { } start)
+        {
+            var hours = await configs.GetIntAsync("post.expire_hours", 24, ct);
+            var again = now.AddHours(hours) < start ? now.AddHours(hours) : start;
+            request.ExpiresAt = again > request.ExpiresAt ? again : request.ExpiresAt;
+        }
+        request.Status = (byte)ServiceRequestStatus.Open;
+        request.UpdatedAt = now;
+        return true;
+    }
+
+    /// <summary>After the reopen is saved: the post goes to the eligible online partners again, as a new post does.</summary>
+    public async Task AnnounceReopenedAsync(Guid requestId, CancellationToken ct)
+    {
+        try
+        {
+            var recipients = await feed.FindRecipientsAsync(requestId, ct);
+            await notifier.NewPostAsync(recipients, ct);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            logger.LogWarning(e, "Announcing reopened request {RequestId} failed", requestId);
+        }
+    }
+
+    /// <summary>Line added to the customer's notification when the post reopened.</summary>
+    public static string ReopenedNote(bool reopened) =>
+        reopened ? " Bài đăng của bạn đã mở lại, hãy chọn báo giá khác hoặc chờ đối tác mới báo giá." : "";
 
     /// <summary>Vietnam time for messages ("trước 14:30").</summary>
     public static string LocalTime(DateTimeOffset at) => at.ToOffset(TimeSpan.FromHours(7)).ToString("HH:mm dd/MM", CultureInfo.InvariantCulture);

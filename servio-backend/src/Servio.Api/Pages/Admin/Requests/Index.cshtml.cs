@@ -48,7 +48,8 @@ public sealed class IndexModel(ServioDbContext db, ServiceRequestService request
         Rows = await query.OrderByDescending(r => r.CreatedAt).Skip((Math.Max(PageNumber, 1) - 1) * PageSize).Take(PageSize)
             .Select(r => new Row(r.Id, r.Code, r.Title, r.Description, r.ServiceCategory.Name, r.Customer.User.FullName, r.Customer.User.PhoneNumber,
                 (ServiceRequestStatus)r.Status, r.Quotes.Count, r.ModerationNote ?? r.CancelReason,
-                r.Order != null ? r.Order.Id : null, r.CreatedAt))
+                // Newest order: a post the partner cancelled reopens and can get another one.
+                r.Orders.OrderByDescending(o => o.CreatedAt).Select(o => (Guid?)o.Id).FirstOrDefault(), r.CreatedAt))
             .ToListAsync(ct);
     }
 

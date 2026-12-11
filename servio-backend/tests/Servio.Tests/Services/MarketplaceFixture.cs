@@ -155,7 +155,7 @@ public sealed class MarketplaceFixture : IDisposable
 
     public ChatService Chat() => new(Ctx.Db, Feed(), Ctx.Files(), Notifier, Ctx.Clock);
 
-    public OrderWorkflow Workflow() => new(Ctx.Db, Chat(), Notifier, Notifications(), Configs(), Ctx.Clock, NullLogger<OrderWorkflow>.Instance);
+    public OrderWorkflow Workflow() => new(Ctx.Db, Chat(), Feed(), Notifier, Notifications(), Configs(), Ctx.Clock, NullLogger<OrderWorkflow>.Instance);
 
     public RecordingPush Push { get; } = new();
 

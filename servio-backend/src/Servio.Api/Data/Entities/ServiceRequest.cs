@@ -73,7 +73,7 @@ public partial class ServiceRequest
 
     public virtual CustomerProfile Customer { get; set; } = null!;
 
-    public virtual Order? Order { get; set; }
+    public virtual ICollection<Order> Orders { get; set; } = new List<Order>();
 
     public virtual ICollection<Quote> Quotes { get; set; } = new List<Quote>();
 

@@ -80,6 +80,8 @@ public static class ErrorCodes
     public const string OrderNotCancellable = "ORDER_NOT_CANCELLABLE";
     public const string ReviewAlreadySubmitted = "REVIEW_ALREADY_SUBMITTED";
     public const string OutstandingDebt = "OUTSTANDING_DEBT";
+    public const string PartnerCancelLocked = "PARTNER_CANCEL_LOCKED";
+    public const string QuoteAfterCancel = "QUOTE_AFTER_CANCEL";
     /// <summary>The customer has an order in AWAITING_PAYMENT (#177): pay the partner before posting again.</summary>
     public const string UnpaidOrder = "UNPAID_ORDER";
 }
