@@ -51,6 +51,7 @@
                     <td>
                         @if (p.Status == TransactionStatus.Pending)
                         {
+                            <div class="action-stack">
                             <form method="post" asp-page-handler="Confirm" asp-route-id="@p.Id" asp-route-tab="@Model.Tab">
                                 <button class="btn btn-primary" type="submit">Đã nhận tiền</button>
                             </form>
@@ -61,6 +62,7 @@
                                     <button class="btn btn-danger-solid" type="submit">Xác nhận từ chối</button>
                                 </form>
                             </details>
+                            </div>
                         }
                         else
                         {

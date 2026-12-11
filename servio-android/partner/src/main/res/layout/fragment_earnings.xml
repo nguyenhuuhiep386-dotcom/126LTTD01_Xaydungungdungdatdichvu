@@ -24,14 +24,38 @@
             android:text="@string/earnings_title"
             android:textAppearance="@style/TextAppearance.Servio.ScreenTitle" />
 
-        <ImageButton
-            android:id="@+id/notificationsButton"
+        <FrameLayout
             android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/notifications_title"
-            android:src="@drawable/ic_bell"
-            app:tint="@color/servio_text_primary" />
+            android:layout_height="48dp">
+
+            <ImageButton
+                android:id="@+id/notificationsButton"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/notifications_title"
+                android:src="@drawable/ic_bell"
+                app:tint="@color/servio_text_primary" />
+
+            <TextView
+                android:id="@+id/notificationsBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="18dp"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="6dp"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/bg_badge"
+                android:gravity="center"
+                android:importantForAccessibility="no"
+                android:minWidth="18dp"
+                android:paddingHorizontal="4dp"
+                android:textColor="@android:color/white"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                tools:text="3"
+                tools:visibility="visible" />
+        </FrameLayout>
 
         <ImageButton
             android:id="@+id/profileButton"
@@ -173,6 +197,157 @@
                         android:textAppearance="@style/TextAppearance.Servio.Caption"
                         tools:text="Chuyển 139.500 đ vào tài khoản Servio rồi khai báo mã giao dịch." />
 
+                    <!-- PS-21a: Servio's account (#107 cancellationFeeBank, AW-15) and a demo QR to scan. -->
+                    <LinearLayout
+                        android:id="@+id/bankCard"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_m"
+                        android:background="@drawable/bg_warning_card"
+                        android:orientation="vertical"
+                        android:padding="@dimen/space_m">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/earnings_bank_title"
+                            android:textAppearance="@style/TextAppearance.Servio.BodyStrong" />
+
+                        <ImageView
+                            android:layout_width="180dp"
+                            android:layout_height="180dp"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="@dimen/space_s"
+                            android:background="@android:color/white"
+                            android:contentDescription="@string/earnings_bank_qr"
+                            android:padding="6dp"
+                            android:src="@drawable/qr_demo" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="@dimen/space_s"
+                            android:gravity="center_horizontal"
+                            android:text="@string/earnings_bank_qr_demo"
+                            android:textAppearance="@style/TextAppearance.Servio.Caption" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:minHeight="40dp"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="104dp"
+                                android:layout_height="wrap_content"
+                                android:text="@string/earnings_bank_name"
+                                android:textAppearance="@style/TextAppearance.Servio.Caption" />
+
+                            <TextView
+                                android:id="@+id/bankName"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:textAppearance="@style/TextAppearance.Servio.BodyStrong"
+                                android:textIsSelectable="true" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:minHeight="40dp"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="104dp"
+                                android:layout_height="wrap_content"
+                                android:text="@string/earnings_bank_number"
+                                android:textAppearance="@style/TextAppearance.Servio.Caption" />
+
+                            <TextView
+                                android:id="@+id/bankNumber"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:textAppearance="@style/TextAppearance.Servio.BodyStrong"
+                                android:textIsSelectable="true" />
+
+                            <ImageButton
+                                android:id="@+id/copyNumberButton"
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:contentDescription="@string/action_copy"
+                                android:src="@drawable/ic_copy"
+                                app:tint="@color/servio_text_accent" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:minHeight="40dp"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="104dp"
+                                android:layout_height="wrap_content"
+                                android:text="@string/earnings_bank_holder"
+                                android:textAppearance="@style/TextAppearance.Servio.Caption" />
+
+                            <TextView
+                                android:id="@+id/bankHolder"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:textAppearance="@style/TextAppearance.Servio.BodyStrong"
+                                android:textIsSelectable="true" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:minHeight="40dp"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="104dp"
+                                android:layout_height="wrap_content"
+                                android:text="@string/earnings_bank_note"
+                                android:textAppearance="@style/TextAppearance.Servio.Caption" />
+
+                            <TextView
+                                android:id="@+id/bankNote"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:textAppearance="@style/TextAppearance.Servio.BodyStrong"
+                                android:textIsSelectable="true" />
+
+                            <ImageButton
+                                android:id="@+id/copyNoteButton"
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:contentDescription="@string/action_copy"
+                                android:src="@drawable/ic_copy"
+                                app:tint="@color/servio_text_accent" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/bankMissing"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_s"
+                        android:text="@string/earnings_bank_missing"
+                        android:textAppearance="@style/TextAppearance.Servio.Caption"
+                        android:textColor="@color/servio_error"
+                        android:visibility="gone" />
+
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/referenceLayout"
                         android:layout_width="match_parent"
@@ -223,14 +398,25 @@
                     android:id="@+id/ledgerEmpty"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_xs"
                     android:text="@string/earnings_ledger_empty"
                     android:textAppearance="@style/TextAppearance.Servio.Caption" />
 
-                <LinearLayout
-                    android:id="@+id/ledger"
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/ledgerCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical" />
+                    android:layout_marginTop="@dimen/space_s"
+                    android:layout_marginBottom="@dimen/space_l">
+
+                    <LinearLayout
+                        android:id="@+id/ledger"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:divider="@drawable/divider_ledger"
+                        android:orientation="vertical"
+                        android:showDividers="middle" />
+                </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>

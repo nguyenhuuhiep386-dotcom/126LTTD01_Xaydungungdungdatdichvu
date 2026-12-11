@@ -1,13 +1,10 @@
 package vn.servio.customer.ui.tracking
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Point
 import android.graphics.drawable.BitmapDrawable
-import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -45,6 +42,7 @@ import vn.servio.customer.ui.order.TrackingUi
 import vn.servio.customer.ui.orderdetail.ArrivalPrompt
 import vn.servio.customer.ui.orderdetail.CancelOrderDialogFragment
 import vn.servio.customer.ui.requestdetail.QuoteTexts
+import vn.servio.core.utils.Dialer
 import javax.inject.Inject
 
 /**
@@ -339,13 +337,7 @@ class OrderTrackingFragment : Fragment(R.layout.fragment_order_tracking) {
         navController.navigate(R.id.chat, bundleOf(ChatFragment.ARG_CONVERSATION_ID to conversationId))
     }
 
-    private fun dial(phone: String) {
-        try {
-            startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")))
-        } catch (_: ActivityNotFoundException) {
-            // No phone app: nothing else to do.
-        }
-    }
+    private fun dial(phone: String) = Dialer.dial(this, phone)
 
     override fun onResume() {
         super.onResume()

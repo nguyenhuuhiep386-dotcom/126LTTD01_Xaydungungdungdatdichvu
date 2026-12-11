@@ -164,6 +164,11 @@
                         <TextView
                             style="@style/Widget.Servio.MenuRow.Label"
                             android:text="@string/notifications_title" />
+
+                        <TextView
+                            android:id="@+id/notificationsValue"
+                            style="@style/Widget.Servio.MenuRow.Value"
+                            tools:text="3 mới" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

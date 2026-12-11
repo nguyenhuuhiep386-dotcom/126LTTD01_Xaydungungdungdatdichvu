@@ -143,7 +143,7 @@
                 android:id="@+id/chatButton"
                 style="@style/Widget.Servio.Button.Outlined"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:text="@string/quote_chat"
                 android:visibility="gone"
@@ -155,7 +155,7 @@
                 android:id="@+id/selectButton"
                 style="@style/Widget.Servio.Button"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:layout_marginStart="@dimen/space_m"
                 android:layout_weight="1"
                 android:text="@string/quote_select" />

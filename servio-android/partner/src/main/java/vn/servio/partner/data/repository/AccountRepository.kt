@@ -18,6 +18,8 @@ import vn.servio.partner.data.model.Debt
 import vn.servio.partner.data.model.DebtPayment
 import vn.servio.partner.data.model.DeclareDebtPaymentRequest
 import vn.servio.partner.data.model.NotificationUnread
+import vn.servio.partner.data.model.PartnerAppConfig
+import vn.servio.partner.data.model.ServioBank
 import vn.servio.partner.data.model.Review
 import vn.servio.partner.data.model.Wallet
 import vn.servio.partner.data.model.WalletTransaction
@@ -52,6 +54,9 @@ interface AccountApi {
 
     @GET("notifications/unread-count")
     suspend fun unreadCount(): ApiResponse<NotificationUnread>
+
+    @GET("app-config")
+    suspend fun appConfig(): ApiResponse<PartnerAppConfig>
 }
 
 interface AccountRepository {
@@ -64,6 +69,7 @@ interface AccountRepository {
     suspend fun markRead(id: String): ApiResult<Unit>
     suspend fun markAllRead(): ApiResult<Unit>
     suspend fun unreadNotifications(): ApiResult<Int>
+    suspend fun servioBank(): ApiResult<ServioBank>
 }
 
 @Singleton
@@ -80,4 +86,5 @@ class RemoteAccountRepository @Inject constructor(
     override suspend fun markRead(id: String) = apiCallNoContent { api.markRead(id) }
     override suspend fun markAllRead() = apiCallNoContent { api.markAllRead() }
     override suspend fun unreadNotifications() = apiCall { api.unreadCount() }.map { it.total }
+    override suspend fun servioBank() = apiCall { api.appConfig() }.map { it.cancellationFeeBank }
 }

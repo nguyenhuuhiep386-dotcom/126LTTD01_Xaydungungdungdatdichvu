@@ -116,8 +116,9 @@ class ReviewCustomerFragment : Fragment(R.layout.fragment_review_customer) {
         collectWhenStarted(viewModel.results) { error ->
             if (error == null) {
                 Snackbar.make(view, R.string.review_sent, Snackbar.LENGTH_LONG).show()
-                // Back to the order list when we came from there, otherwise just one step back.
-                if (!findNavController().popBackStack(R.id.ps13, false)) findNavController().navigateUp()
+                // The order is finished: straight back to the home tab (PS-07), not step by step through cash and detail.
+                val nav = findNavController()
+                if (!nav.popBackStack(R.id.ps07, false)) nav.navigateUp()
             } else {
                 Snackbar.make(view, error, Snackbar.LENGTH_LONG).show()
             }

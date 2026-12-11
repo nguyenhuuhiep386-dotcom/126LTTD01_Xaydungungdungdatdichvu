@@ -1,3 +1,4 @@
+using Servio.Api.Hubs;
 using Microsoft.EntityFrameworkCore;
 using Servio.Api.Common;
 using Servio.Api.Data.Entities;
@@ -190,6 +191,11 @@ public sealed class ReviewDisputeNotificationTests : IAsyncLifetime
         Assert.Contains(customerInbox.Items, n => n.Type == NotificationType.OrderStatusChanged && n.Body == "Đối tác đã xác nhận đơn.");
         Assert.Equal(NotificationType.QuoteAccepted, Assert.Single(partnerInbox.Items).Type); // not told about their own accept
         Assert.Equal($"orders/{orderId}", partnerInbox.Items[0].DeepLink);
+        // Without FCM the open app hears it on /hubs/orders, only in the app of the inbox row.
+        var hub = Assert.Single(_f.InboxEvents.OrderEvents, e => e.To.Contains((AppFlavor.Partner, _partner.Id)));
+        Assert.Equal(RealtimeEvents.Notification, hub.Event);
+        Assert.Equal(partnerInbox.Items[0].Id, ((NotificationDto)hub.Payload).Id);
+        Assert.DoesNotContain(_f.InboxEvents.OrderEvents, e => e.To.Contains((AppFlavor.Partner, _f.Customer.Id)));
         Assert.All(_f.Push.Sent.Where(p => p.Token != "dead-token"), p => Assert.Equal("customer-phone", p.Token));
         Assert.False((await _f.Ctx.Db.UserDevices.AsNoTracking().SingleAsync(d => d.DeviceId == "dead-token")).IsActive);
 

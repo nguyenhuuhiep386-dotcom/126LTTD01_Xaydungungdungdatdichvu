@@ -21,6 +21,7 @@ import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import vn.servio.core.ui.chat.ChatFragment
+import vn.servio.core.utils.Dialer
 import vn.servio.core.utils.UiState
 import vn.servio.core.utils.collectWhenStarted
 import vn.servio.partner.R
@@ -125,7 +126,7 @@ class NavigateFragment : Fragment(R.layout.fragment_navigate) {
         }
         val phone = order.customer.phoneNumber
         binding.callButton.isVisible = phone != null
-        binding.callButton.setOnClickListener { phone?.let { startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$it"))) } }
+        binding.callButton.setOnClickListener { phone?.let { Dialer.dial(this, it) } }
 
         val map = mapView ?: return
         if (lat != null && lng != null) {

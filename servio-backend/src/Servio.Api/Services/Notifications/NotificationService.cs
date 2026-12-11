@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Servio.Api.Common;
 using Servio.Api.Data;
 using Servio.Api.Data.Entities;
+using Servio.Api.Hubs;
 
 namespace Servio.Api.Services.Notifications;
 
@@ -35,7 +36,8 @@ public sealed class NotificationService(
     ServioDbContext db,
     IPushSender push,
     TimeProvider clock,
-    ILogger<NotificationService> logger)
+    ILogger<NotificationService> logger,
+    IRealtimeNotifier realtime)
 {
     public async Task SendAsync(IReadOnlyList<(AppFlavor Flavor, Guid UserId)> recipients, NotificationType type, string title, string body,
         object? data, string? deepLink, CancellationToken ct)
@@ -59,6 +61,12 @@ public sealed class NotificationService(
             db.Notifications.AddRange(rows);
             await db.SaveChangesAsync(ct);
             await PushAsync(rows, ct);
+            // Apps without FCM (no Firebase project in the course setup) learn about it on /hubs/orders while open:
+            // they refresh the bell badge and show a system notification.
+            foreach (var row in rows)
+            {
+                await realtime.OrderEventAsync([((AppFlavor)row.AppFlavor, row.UserId)], RealtimeEvents.Notification, ToDto(row), ct);
+            }
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
@@ -122,10 +130,11 @@ public sealed class NotificationService(
         var total = await query.CountAsync(ct);
         var rows = await query.OrderByDescending(n => n.CreatedAt).ThenByDescending(n => n.Id)
             .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
-        return new PagedResult<NotificationDto>(rows.Select(n => new NotificationDto(n.Id, (NotificationType)n.Type, n.Title, n.Body,
-            n.DataPayload is null ? null : JsonSerializer.Deserialize<JsonElement>(n.DataPayload), n.DeepLink, n.IsRead, n.CreatedAt)).ToList(),
-            total, page, pageSize);
+        return new PagedResult<NotificationDto>(rows.Select(ToDto).ToList(), total, page, pageSize);
     }
+
+    private static NotificationDto ToDto(Notification n) => new(n.Id, (NotificationType)n.Type, n.Title, n.Body,
+        n.DataPayload is null ? null : JsonSerializer.Deserialize<JsonElement>(n.DataPayload), n.DeepLink, n.IsRead, n.CreatedAt);
 
     /// <summary>#102 (idempotent).</summary>
     public async Task MarkReadAsync(Guid userId, AppFlavor flavor, Guid id, CancellationToken ct)

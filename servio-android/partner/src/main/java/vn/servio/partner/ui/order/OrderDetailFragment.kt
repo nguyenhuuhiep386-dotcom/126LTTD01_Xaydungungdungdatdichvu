@@ -1,8 +1,6 @@
 package vn.servio.partner.ui.order
 
 import android.Manifest
-import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -25,6 +23,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import vn.servio.core.ui.chat.ChatFragment
 import vn.servio.core.utils.Money
+import vn.servio.core.utils.Dialer
 import vn.servio.core.utils.UiState
 import vn.servio.core.utils.collectWhenStarted
 import vn.servio.partner.R
@@ -129,7 +128,7 @@ class OrderDetailFragment : Fragment(R.layout.fragment_order_detail) {
         binding.customerPhone.text = customer.phoneNumber
         binding.callButton.isVisible = customer.phoneNumber != null
         binding.callButton.setOnClickListener {
-            customer.phoneNumber?.let { startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$it"))) }
+            customer.phoneNumber?.let { Dialer.dial(this, it) }
         }
         binding.chatButton.isVisible = order.conversationId != null
         binding.chatButton.setOnClickListener {

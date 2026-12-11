@@ -24,6 +24,7 @@ TestResults/
 servio-backend/src/Servio.Api/wwwroot/uploads/*
 !servio-backend/src/Servio.Api/wwwroot/uploads/.gitkeep
 servio-backend/src/Servio.Api/App_Data/
+servio-backend/src/Servio.Api/wwwroot/downloads/
 
 # ---------- Android ----------
 .gradle/
